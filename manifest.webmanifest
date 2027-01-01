@@ -1,0 +1,17 @@
+{
+  "name": "SAOのデュエル（非公式ファン試作）",
+  "short_name": "SAOのデュエル",
+  "description": "初撃・半減・全損で戦うリアルタイム間合いデュエル。非公式ファン試作（公式素材不使用）。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

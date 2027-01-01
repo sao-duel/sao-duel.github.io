@@ -1,0 +1,2517 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>SAOのデュエル</title>
+<!-- ===== PUBLIC PACKAGE ADDITION (head): PWA / OGP ===== -->
+<meta name="description" content="初撃・半減・全損で戦うリアルタイム間合いデュエル。武器9種×ソードスキル、パリィと硬直の読み合い。非公式ファン試作（公式素材不使用）。">
+<meta name="theme-color" content="#0b1020">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SAOのデュエル">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SAOのデュエル（非公式ファン試作）">
+<meta property="og:description" content="初撃・半減・全損で戦うリアルタイム間合いデュエル。武器9種×ソードスキル、パリィと硬直の読み合い。">
+<meta property="og:image" content="./ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SAOのデュエル（非公式ファン試作）">
+<meta name="twitter:description" content="初撃・半減・全損で戦うリアルタイム間合いデュエル。武器9種×ソードスキル、パリィと硬直の読み合い。">
+<meta name="twitter:image" content="./ogp.png">
+<!-- ===== /PUBLIC PACKAGE ADDITION (head) ===== -->
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#0b1020; --panel:#141b31; --panel2:#1a2340; --line:#2c3a63;
+    --text:#eef2ff; --muted:#a7b2d4; --cyan:#38e1ff; --amber:#ffb347;
+    --red:#ff5d73; --green:#43e08a; --yellow:#ffd23e;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(900px 480px at 50% -120px, #22335f 0%, rgba(34,51,95,0) 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  main{ max-width:980px; margin:0 auto; padding:12px 12px 28px; }
+  button{ font:inherit; color:inherit; cursor:pointer; min-height:44px; }
+  button:focus-visible{ outline:3px solid var(--cyan); outline-offset:2px; }
+
+  .topbar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .badge{
+    font-size:12px; font-weight:700; letter-spacing:.06em; color:#0b1020;
+    background:linear-gradient(90deg,var(--cyan),#7df0c8); border-radius:999px; padding:5px 12px;
+  }
+  .top-controls{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:3px; gap:3px; }
+  .seg button{
+    border:0; background:transparent; color:var(--muted); border-radius:9px;
+    padding:6px 14px; font-weight:700; font-size:14px; min-height:38px;
+  }
+  .seg button[aria-pressed="true"]{ background:#2b4a8f; color:#fff; box-shadow:inset 0 0 0 1px #4d74c4; }
+  .seg-label{ font-size:12px; color:var(--muted); font-weight:700; }
+  .icon-btn{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:6px 14px; font-weight:700; font-size:14px; min-height:44px;
+  }
+  .icon-btn:active{ background:var(--panel2); }
+
+  /* Setup: weapon + mode selection (ready phase only) */
+  .setup{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:10px;
+  }
+  .setup[hidden]{ display:none; }
+  .setup h2{ margin:0 0 8px; font-size:15px; letter-spacing:.06em; }
+  .setup h2 .note{ font-size:12px; color:var(--muted); font-weight:700; letter-spacing:0; }
+  .weapon-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  @media (min-width:760px){ .weapon-grid{ grid-template-columns:repeat(auto-fit,minmax(82px,1fr)); } }
+  .weapon-btn .new-badge{
+    font-size:9px; font-weight:900; letter-spacing:.08em; color:#081020;
+    background:var(--yellow); border-radius:999px; padding:1px 7px;
+  }
+  .weapon-btn{
+    border:1px solid var(--line); border-radius:12px; background:#101830;
+    padding:8px 4px 7px; min-height:56px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:2px; font-weight:800; font-size:14px;
+  }
+  .weapon-btn small{ font-size:10px; color:var(--muted); font-weight:700; line-height:1.25; }
+  .weapon-btn[aria-pressed="true"]{
+    background:#2b4a8f; border-color:var(--cyan); color:#fff;
+    box-shadow:0 0 0 1px var(--cyan), 0 6px 18px rgba(56,225,255,.25);
+  }
+  .weapon-btn[aria-pressed="true"] small{ color:#cfe6ff; }
+  .weapon-detail{ margin-top:10px; background:rgba(8,12,28,.55); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .weapon-detail .wd-head{ display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; }
+  .weapon-detail .wd-name{ font-size:17px; font-weight:900; }
+  .weapon-detail .wd-desc{ color:#d5ddf7; font-size:13px; line-height:1.6; }
+  .wd-traits{ display:flex; flex-wrap:wrap; gap:5px; margin:7px 0 9px; }
+  .wd-traits span{
+    font-size:11px; font-weight:800; color:#cfe6ff; background:#1d2c55;
+    border:1px solid #38508f; border-radius:999px; padding:3px 9px;
+  }
+  .wd-skills{ display:grid; grid-template-columns:1fr; gap:5px; margin:0; padding:0; list-style:none; }
+  @media (min-width:760px){ .wd-skills{ grid-template-columns:1fr 1fr; } }
+  .wd-skills li{
+    display:flex; gap:8px; align-items:baseline; font-size:13px;
+    background:rgba(20,27,49,.8); border:1px solid #26335c; border-radius:9px; padding:6px 10px;
+  }
+  .wd-skills .role{ flex:0 0 auto; font-size:11px; font-weight:900; padding:2px 7px; border-radius:6px; color:#081020; }
+  .role-0{ background:var(--cyan); } .role-1{ background:#c99aff; }
+  .role-2{ background:var(--amber); } .role-3{ background:var(--red); color:#fff; }
+  .wd-skills .sk-name{ font-weight:800; }
+  .wd-skills .sk-meta{ color:var(--muted); font-size:11px; font-weight:700; margin-left:auto; text-align:right; }
+  .setup-row{
+    display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:12px;
+  }
+  .cpu-weapon{ font-size:14px; font-weight:800; }
+  .cpu-weapon b{ color:var(--red); }
+  .cpu-weapon .note{ color:var(--muted); font-size:12px; font-weight:700; }
+
+  /* HP bars */
+  .hp-panel{
+    display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:start;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:16px; padding:10px 14px 8px; margin-bottom:10px;
+  }
+  .fighter-name{ font-weight:800; font-size:14px; letter-spacing:.04em; display:flex; justify-content:space-between; gap:8px; }
+  .fighter-name .weapon-tag{ color:var(--cyan); font-size:12px; }
+  .cpu-side .fighter-name .weapon-tag{ color:var(--red); }
+  .fighter-name .hp-num{ color:var(--muted); font-variant-numeric:tabular-nums; font-weight:700; }
+  .cpu-side .fighter-name{ flex-direction:row-reverse; text-align:right; }
+  .bar{
+    position:relative; height:18px; margin-top:5px; border-radius:6px;
+    background:#0a0f1e; border:1px solid #39497a; overflow:hidden;
+    transform:skewX(-12deg);
+  }
+  .cpu-side .bar{ transform:skewX(12deg); }
+  .bar .fill{ position:absolute; top:0; bottom:0; width:100%; transition:width .18s ease-out, background .3s; }
+  #hp-player-fill{ left:0; background:linear-gradient(180deg,#7dffb0,var(--green)); }
+  #hp-cpu-fill{ right:0; background:linear-gradient(180deg,#7dffb0,var(--green)); }
+  .bar .danger-zone{
+    position:absolute; top:0; bottom:0; width:50%; display:none;
+    background:repeating-linear-gradient(45deg, rgba(255,93,115,.20) 0 8px, rgba(255,93,115,.05) 8px 16px);
+  }
+  .hp-panel.mode-half .danger-zone,.hp-panel.mode-first .danger-zone{ display:block; }
+  #hp-player-bar .danger-zone{ left:0; }
+  #hp-cpu-bar .danger-zone{ right:0; }
+  .bar .half-line{ position:absolute; top:-2px; bottom:-2px; width:3px; background:#fff; box-shadow:0 0 6px #fff; display:none; }
+  .hp-panel.mode-half .half-line,.hp-panel.mode-first .half-line{ display:block; }
+  #hp-player-bar .half-line{ left:50%; }
+  #hp-cpu-bar .half-line{ right:50%; }
+  .half-label{ font-size:10px; color:var(--muted); margin-top:3px; font-weight:700; letter-spacing:.05em; min-height:13px; }
+  .cpu-side .half-label{ text-align:right; }
+  .timer-box{ text-align:center; padding-top:2px; min-width:82px; }
+  .timer-box .mode{ font-size:12px; font-weight:900; letter-spacing:.14em; color:var(--amber); }
+  .timer-box .time{ font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .timer-box .diff{ font-size:11px; color:var(--muted); font-weight:700; }
+
+  /* Stage */
+  .stage{
+    position:relative; border-radius:18px; overflow:hidden;
+    border:1px solid var(--line); background:#0d1530;
+    box-shadow:0 18px 44px rgba(0,0,0,.45);
+  }
+  canvas{ display:block; width:100%; height:auto; aspect-ratio:840/440; touch-action:none; }
+  .overlay{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px; text-align:center;
+    padding:16px; background:rgba(6,10,24,.45);
+  }
+  .overlay[hidden]{ display:none; }
+  .overlay .big{ font-size:clamp(28px,7vw,54px); font-weight:900; letter-spacing:.12em; text-shadow:0 4px 24px rgba(0,0,0,.7); }
+  .overlay .sub{ font-size:clamp(13px,2.6vw,16px); color:#dbe4ff; font-weight:700; text-shadow:0 2px 10px rgba(0,0,0,.8); max-width:580px; line-height:1.65; }
+  .start-btn{
+    border:0; border-radius:14px; padding:12px 34px; font-size:18px; font-weight:900; letter-spacing:.1em;
+    color:#081020; background:linear-gradient(180deg,#8ff3ff,var(--cyan));
+    box-shadow:0 8px 26px rgba(56,225,255,.4); min-height:52px;
+  }
+  .start-btn:active{ transform:translateY(1px); }
+  .count-num{ font-size:clamp(64px,16vw,120px); font-weight:900; color:#fff; text-shadow:0 0 34px rgba(56,225,255,.85),0 6px 24px rgba(0,0,0,.7); line-height:1; }
+  .result-win{ color:var(--cyan); } .result-lose{ color:var(--red); } .result-draw{ color:var(--yellow); }
+  .awaken-overlay{ background:rgba(2,4,12,.72); pointer-events:none; z-index:5; }
+  .awaken-overlay .big{ color:#fff; text-shadow:0 0 34px rgba(56,225,255,.9),0 4px 24px rgba(0,0,0,.8); }
+  .rumor{ font-size:12px; color:var(--muted); margin:10px 0 0; }
+  .overlay .row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .ghost-btn{
+    background:rgba(20,27,49,.9); border:1px solid var(--line); border-radius:14px;
+    padding:12px 22px; font-weight:800; min-height:52px;
+  }
+
+  .status{
+    min-height:26px; text-align:center; font-weight:800; font-size:15px;
+    padding:7px 8px 2px; color:#dbe4ff;
+  }
+  .status .warn{ color:var(--amber); }
+
+  /* Touch controls: movement row + 4 skill buttons */
+  .controls{
+    display:grid; gap:8px; margin-top:6px;
+    grid-template-columns:repeat(12,1fr);
+    grid-template-areas:
+      "left left right right normal normal normal parry parry step step step"
+      "sk1 sk1 sk1 sk2 sk2 sk2 sk3 sk3 sk3 sk4 sk4 sk4";
+  }
+  @media (min-width:760px){
+    .controls{
+      grid-template-columns:repeat(9,1fr);
+      grid-template-areas:"left right normal parry step sk1 sk2 sk3 sk4";
+    }
+  }
+  .ctl{
+    border:1px solid var(--line); border-radius:14px; background:linear-gradient(180deg,var(--panel2),var(--panel));
+    font-weight:800; font-size:15px; padding:10px 3px 8px; min-height:60px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    user-select:none; -webkit-user-select:none; touch-action:none; overflow:hidden;
+  }
+  .ctl b{ font-size:13px; line-height:1.3; word-break:break-all; }
+  @media (min-width:760px){ .ctl b{ font-size:14px; } }
+  .ctl small{ font-size:10px; color:var(--muted); font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+  .ctl.held, .ctl:active{ background:#2b4a8f; border-color:#4d74c4; }
+  .ctl.skill1{ border-color:#1f6f86; } .ctl.skill1 b{ color:var(--cyan); }
+  .ctl.skill2{ border-color:#5b3a8a; } .ctl.skill2 b{ color:#c99aff; }
+  .ctl.skill3{ border-color:#8a5a1f; } .ctl.skill3 b{ color:var(--amber); }
+  .ctl.skill4{ border-color:#8a2f42; } .ctl.skill4 b{ color:#ff8fa3; }
+  .ctl.cooling{ opacity:.45; }
+  .ctl .arrow{ font-size:20px; line-height:1; }
+  #btn-left{grid-area:left} #btn-right{grid-area:right} #btn-normal{grid-area:normal}
+  #btn-parry{grid-area:parry} #btn-step{grid-area:step}
+  #btn-sk1{grid-area:sk1} #btn-sk2{grid-area:sk2} #btn-sk3{grid-area:sk3} #btn-sk4{grid-area:sk4}
+
+  .howto{
+    margin-top:18px; background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:14px 18px;
+  }
+  .howto h2{ margin:0 0 8px; font-size:16px; letter-spacing:.06em; }
+  .howto ul{ margin:0; padding-left:1.2em; line-height:1.75; font-size:14px; color:#d5ddf7; }
+  .howto b{ color:#fff; }
+  .howto .key{
+    display:inline-block; background:#0a0f1e; border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:6px; padding:0 7px; font-size:12px; font-weight:800; color:var(--cyan);
+  }
+  footer{ margin-top:16px; text-align:center; color:var(--muted); font-size:12px; line-height:1.7; }
+  .version-bar{
+    margin-top:10px; display:flex; gap:14px; align-items:center; justify-content:center;
+    font-size:12px; color:var(--muted); font-weight:700;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .version-bar button{
+    background:none; border:0; padding:6px 2px; min-height:32px;
+    color:var(--cyan); font-size:12px; font-weight:800; text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .changelog-backdrop{
+    position:fixed; inset:0; z-index:50; background:rgba(4,7,18,.66);
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .changelog-backdrop[hidden]{ display:none; }
+  .changelog-sheet{
+    width:100%; max-width:560px; max-height:78vh; overflow-y:auto;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-bottom:0;
+    border-radius:18px 18px 0 0; padding:18px 20px;
+    padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -14px 44px rgba(0,0,0,.5);
+  }
+  @media (min-width:640px){
+    .changelog-backdrop{ align-items:center; padding:20px; }
+    .changelog-sheet{ border-radius:18px; border-bottom:1px solid var(--line); }
+  }
+  .changelog-sheet h2{ margin:0 0 12px; font-size:16px; letter-spacing:.06em; }
+  .changelog-sheet ul{ list-style:none; margin:0 0 16px; padding:0; }
+  .changelog-sheet li{
+    display:flex; gap:12px; align-items:baseline;
+    padding:9px 2px; border-bottom:1px solid #26335c;
+    font-size:14px; line-height:1.6; color:#d5ddf7;
+  }
+  .changelog-sheet li:last-child{ border-bottom:0; }
+  .changelog-sheet .ver{
+    flex:0 0 auto; font-weight:900; color:var(--cyan);
+    font-variant-numeric:tabular-nums; min-width:44px;
+  }
+  .changelog-close{
+    width:100%; border:1px solid var(--line); border-radius:12px;
+    background:#101830; padding:11px; font-weight:800; min-height:48px;
+  }
+  @media (max-width:520px){
+    main{ padding:10px 8px 24px; }
+    .hp-panel{ gap:6px; padding:8px 10px 6px; }
+    .timer-box{ min-width:62px; } .timer-box .time{ font-size:19px; }
+    .fighter-name{ font-size:12px; } .fighter-name .weapon-tag{ font-size:11px; }
+    .ctl{ font-size:14px; min-height:58px; }
+    .seg button{ padding:6px 10px; }
+    .weapon-btn{ font-size:13px; min-height:54px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <span class="badge">非公式ファン試作</span>
+    <div class="top-controls">
+      <span class="seg-label" id="diff-label">CPUの強さ</span>
+      <div class="seg" role="group" aria-labelledby="diff-label">
+        <button type="button" data-diff="weak" aria-pressed="false">弱い</button>
+        <button type="button" data-diff="normal" aria-pressed="true">普通</button>
+        <button type="button" data-diff="strong" aria-pressed="false">強い</button>
+      </div>
+      <button type="button" class="icon-btn" id="mute-btn" aria-pressed="false">音：オン</button>
+      <button type="button" class="icon-btn" id="restart-btn">最初から</button>
+    </div>
+  </div>
+
+  <section class="setup" id="setup-panel" aria-label="武器と決着モードの選択">
+    <h2>武器を選ぶ <span class="note" id="weapon-count-note">（9種・各4スキル）</span></h2>
+    <div class="weapon-grid" id="weapon-grid" role="group" aria-label="武器選択"></div>
+    <div class="weapon-detail" id="weapon-detail" aria-live="polite"></div>
+    <div class="setup-row">
+      <span class="seg-label" id="mode-label">決着モード</span>
+      <div class="seg" role="group" aria-labelledby="mode-label">
+        <button type="button" data-mode="first" aria-pressed="false">初撃決着</button>
+        <button type="button" data-mode="half" aria-pressed="true">半減決着</button>
+        <button type="button" data-mode="full" aria-pressed="false">全損決着</button>
+      </div>
+      <span class="cpu-weapon" id="cpu-weapon-label"></span>
+    </div>
+  </section>
+
+  <section class="hp-panel mode-half" id="hp-panel" aria-label="体力">
+    <div>
+      <div class="fighter-name"><span>あなた <span class="weapon-tag" id="player-weapon-tag"></span></span><span class="hp-num" id="hp-player-num">100%</span></div>
+      <div class="bar" id="hp-player-bar">
+        <div class="danger-zone"></div>
+        <div class="fill" id="hp-player-fill"></div>
+        <div class="half-line"></div>
+      </div>
+      <div class="half-label" id="player-half-label">白線＝半減ライン</div>
+    </div>
+    <div class="timer-box">
+      <div class="mode" id="mode-now">半減決着</div>
+      <div class="time" id="timer">0:00</div>
+      <div class="diff" id="diff-now">CPU：普通</div>
+    </div>
+    <div class="cpu-side">
+      <div class="fighter-name"><span>CPU剣士 <span class="weapon-tag" id="cpu-weapon-tag"></span></span><span class="hp-num" id="hp-cpu-num">100%</span></div>
+      <div class="bar" id="hp-cpu-bar">
+        <div class="danger-zone"></div>
+        <div class="fill" id="hp-cpu-fill"></div>
+        <div class="half-line"></div>
+      </div>
+      <div class="half-label" id="cpu-half-label">白線＝半減ライン</div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <canvas id="game" width="840" height="440" role="img"
+      aria-label="横視点のデュエル画面。左があなた、右がCPU剣士です。"></canvas>
+
+    <div class="overlay" id="start-overlay">
+      <div class="big">デュエル開始</div>
+      <div class="sub" id="start-summary"></div>
+      <button type="button" class="start-btn" id="start-btn">開始する（Enter）</button>
+    </div>
+
+    <div class="overlay awaken-overlay" id="awaken-overlay" hidden>
+      <div class="big" id="awaken-title">二本目の剣を抜いた</div>
+      <div class="sub" id="awaken-sub">ユニークスキル習得</div>
+    </div>
+
+    <div class="overlay" id="count-overlay" hidden>
+      <div class="count-num" id="count-num">3</div>
+      <div class="sub" id="count-sub">構えて…</div>
+    </div>
+
+    <div class="overlay" id="result-overlay" hidden>
+      <div class="big" id="result-title">勝利</div>
+      <div class="sub" id="result-sub"></div>
+      <div class="row">
+        <button type="button" class="start-btn" id="rematch-btn">再戦する（R）</button>
+        <button type="button" class="ghost-btn" id="result-setup-btn">設定を変える</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="status" id="status" aria-live="polite">武器と決着モードを選んで「開始する（Enter）」を押してね。</p>
+
+  <section class="controls" aria-label="操作ボタン">
+    <button type="button" class="ctl" id="btn-left" aria-label="左へ移動"><span class="arrow">◀</span><small>A / ←</small></button>
+    <button type="button" class="ctl" id="btn-right" aria-label="右へ移動"><span class="arrow">▶</span><small>D / →</small></button>
+    <button type="button" class="ctl" id="btn-normal"><b>通常攻撃</b><small>J</small></button>
+    <button type="button" class="ctl" id="btn-parry"><b>パリィ</b><small>K</small></button>
+    <button type="button" class="ctl" id="btn-step"><b>ステップ</b><small>L</small></button>
+    <button type="button" class="ctl skill1" id="btn-sk1"><b>スキル1</b><small>単発・U</small></button>
+    <button type="button" class="ctl skill2" id="btn-sk2"><b>スキル2</b><small>連撃・I</small></button>
+    <button type="button" class="ctl skill3" id="btn-sk3"><b>スキル3</b><small>突進・O</small></button>
+    <button type="button" class="ctl skill4" id="btn-sk4"><b>スキル4</b><small>重撃・P</small></button>
+  </section>
+
+  <section class="howto">
+    <h2>遊び方</h2>
+    <ul>
+      <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは全武器で10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
+      <li id="howto-weapons"><b>武器は9種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（最短・最速・ステップ長め）／片手棍（パリィ成功時のよろけと吹き飛ばしが大きい）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（最長リーチの突き。近すぎると威力が落ちる、パリィ弱め）。CPUの武器は試合ごとにランダム。</li>
+      <li><b>移動</b> <span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key">J</span>、<b>パリィ</b> <span class="key">K</span>、<b>ステップ</b> <span class="key">L</span>。スマホは下のボタンで操作できる。</li>
+      <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key">U</span>／連撃 <span class="key">I</span>／突進 <span class="key">O</span>／重撃 <span class="key">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
+      <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。反撃が確定するのは<b>通常攻撃か単発スキル1回分まで</b>で、連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できる。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（片手棍が最大）。</li>
+      <li><b>ステップ</b>：押している移動方向へ短く跳ぶ（何も押していなければ後ろへ）。跳んでいる間は短い無敵があり、距離と再使用までの待ち時間は武器で変わる。</li>
+      <li><b>通常攻撃の連打</b>は押し切れない。通常攻撃を3連続以上振ると疲労で硬直が増えて威力も落ち、相手が行動できないまま連続で当てると2発目から吹き飛ばしが増えて攻撃側も少し下がり間合いが切れ、3発目以降はさらに威力が落ちる。CPUは通常攻撃を2発受けるとステップやパリィで抜けようとし、連打を読んでパリィしてくることもある（通常攻撃をパリィした側は次のパリィまでの待ちが短い）。被弾中でもステップ／パリィは先行入力でき、硬直が解けた瞬間に抜けられる。スキルやステップを挟めば疲労はリセットされる。</li>
+      <li>予備動作・硬直・被弾中は移動できない。CPUは自分の武器のリーチに合わせて間合いを測り、フェイント（光ってから止める）やパリィ狙い、こちらの硬直への反撃をしてくる。難易度で反応速度・フェイント頻度・パリィ精度が変わる。再戦は同じ武器・決着モード・難易度のまま、「設定を変える」で選び直せる。</li>
+      <li><b>開始</b> <span class="key">Enter</span>：武器・決着モードの選択画面で押すとデュエルが始まる。</li>
+      <li><b>リトライ</b> <span class="key">R</span>：試合中でも決着後でも、同じ武器・決着モード・難易度のまま最初から再戦できる。長押しでは連続して再開しない。</li>
+    </ul>
+    <p class="rumor" id="rumor" hidden>噂：二本目の剣を抜いた者がいるらしい。盾を構えた最強の剣士も――</p>
+  </section>
+
+  <footer>
+    非公式ファン試作です。公式素材・公式絵・公式音楽・公式ボイス・公式キャラクターは使用していません。<br>
+    音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。
+  </footer>
+  <div class="version-bar">
+    <span id="version-label">ver.5</span>
+    <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
+  </div>
+</main>
+<div class="changelog-backdrop" id="changelog-backdrop" hidden>
+  <section class="changelog-sheet" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
+    <h2 id="changelog-title">更新情報</h2>
+    <ul id="changelog-list"></ul>
+    <button type="button" class="changelog-close" id="changelog-close">閉じる</button>
+  </section>
+</div>
+<script>
+(function(){
+"use strict";
+var W=840,H=440,GROUND=362,ARENA_MIN=64,ARENA_MAX=776,MIN_GAP=46;
+var HP_MAX=2000,HALF=1000;
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var ROLES=['単発','連撃','突進','重撃'];
+var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
+
+/* バージョンと更新履歴はここで一元管理する。
+   更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
+var VERSION='ver.5';
+var CHANGELOG=[
+  {version:'ver.5',text:'通常攻撃の連打で固められないよう調整'},
+  {version:'ver.4',text:'バランス調整'},
+  {version:'ver.3',text:'初撃決着を原作ルールに変更、新要素を追加'},
+  {version:'ver.2',text:'武器9種×ソードスキル各4種、決着モード3種を追加'},
+  {version:'ver.1',text:'試作版を公開'}
+];
+(function(){
+  document.getElementById('version-label').textContent=VERSION;
+  var list=document.getElementById('changelog-list');
+  CHANGELOG.forEach(function(entry){
+    var li=document.createElement('li');
+    var ver=document.createElement('span'); ver.className='ver'; ver.textContent=entry.version;
+    var text=document.createElement('span'); text.textContent=entry.text;
+    li.appendChild(ver); li.appendChild(text); list.appendChild(li);
+  });
+  var backdrop=document.getElementById('changelog-backdrop');
+  var openBtn=document.getElementById('changelog-open');
+  var closeBtn=document.getElementById('changelog-close');
+  function openSheet(){backdrop.hidden=false;closeBtn.focus();}
+  function closeSheet(){backdrop.hidden=true;openBtn.focus();}
+  openBtn.addEventListener('click',openSheet);
+  closeBtn.addEventListener('click',closeSheet);
+  backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeSheet();});
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Escape'&&!backdrop.hidden)closeSheet();
+  });
+})();
+
+/* 武器9種 × ソードスキル4種（単発/連撃/突進/重撃）。
+   数値の意味: reach=通常攻撃の届く距離, move=移動速度倍率,
+   stepSpeed/stepTime/stepCd=ステップ性能, parryWin=パリィ受付秒,
+   parryStagger/parryKnock=パリィ成功時に相手がよろける秒数/吹き飛び,
+   hitKnock=命中時の吹き飛ばし, blade=描画の長さ */
+function sk(name,motion,windup,active,hits,dmg,range,dash,recHit,recMiss,extra){
+  var s={name:name,motion:motion,windup:windup,active:active,hits:hits,dmg:dmg,
+          range:range,dash:dash,recHit:recHit,recMiss:recMiss};
+  if(extra)for(var k in extra)s[k]=extra[k];
+  return s;
+}
+var WEAPONS=[
+ {id:'sword',name:'片手直剣',trait:'万能型',firstAdjust:1.25,desc:'攻守のバランスが取れた万能型。クセがなく、間合いの読み合いを素直に楽しめる。',
+  reach:104,move:1.00,stepSpeed:540,stepTime:.22,stepCd:.50,parryWin:.18,parryStagger:.85,parryKnock:150,hitKnock:230,blade:78,twoHand:false,
+  normal:{windup:.12,active:.10,dmg:40,dash:300,recHit:.27,recMiss:.38,motion:'slash'},
+  skills:[
+    sk('ホリゾンタル','slash',0.28,.16,1,78,112,420,.50,.90),
+    sk('バーチカル・アーク','slash',0.44,.30,2,44,100,320,.56,.98),
+    sk('ソニックリープ','slash',0.48,.22,1,72,116,760,.58,1.02),
+    sk('ヴォーパル・ストライク','thrust',0.58,.18,1,118,118,560,.68,1.14)]},
+ {id:'rapier',name:'細剣',trait:'長リーチ・高速突き',firstAdjust:1.04,desc:'長リーチの高速突きで先に触れる。威力は低めで、パリィの受け付けも短い。',
+  reach:128,move:1.08,stepSpeed:560,stepTime:.22,stepCd:.46,parryWin:.14,parryStagger:.70,parryKnock:120,hitKnock:190,blade:88,twoHand:false,
+  normal:{windup:.09,active:.10,dmg:32,dash:380,recHit:.23,recMiss:.34,motion:'thrust'},
+  skills:[
+    sk('リニア','thrust',0.22,.14,1,62,140,620,.44,.80),
+    sk('クアドラプル・ペイン','stab',0.4,.44,4,26,126,260,.54,.94),
+    sk('フラッシング・ペネトレーター','thrust',0.42,.20,1,66,146,880,.54,.98),
+    sk('スターダスト・スプラッシュ','stab',0.52,.36,3,38,138,420,.62,1.06)]},
+ {id:'curved',name:'曲刀',trait:'速い斬撃',firstAdjust:1.08,desc:'中リーチで斬撃が速く、ステップから斬り込む動きが得意。回転斬りで押し切る。',
+  reach:102,move:1.06,stepSpeed:580,stepTime:.23,stepCd:.46,parryWin:.17,parryStagger:.80,parryKnock:140,hitKnock:220,blade:72,twoHand:false,
+  normal:{windup:.10,active:.10,dmg:38,dash:340,recHit:.25,recMiss:.36,motion:'slash'},
+  skills:[
+    sk('リーパー','slash',0.25,.15,1,74,108,480,.46,.84),
+    sk('トレブル・サイズ','spin',0.42,.42,3,34,100,300,.56,.96),
+    sk('フェル・クレセント','overhead',0.44,.20,1,80,112,820,.56,1.00),
+    sk('ダンシング・ヘルレイザー','spin',0.56,.34,2,58,110,500,.66,1.10)]},
+ {id:'dagger',name:'短剣',trait:'最短・最速',firstAdjust:1.24,desc:'リーチは最短だが最速で、ステップが長く再使用も早い。懐に飛び込んで刻む。',
+  reach:74,move:1.16,stepSpeed:620,stepTime:.26,stepCd:.38,parryWin:.16,parryStagger:.65,parryKnock:110,hitKnock:170,blade:46,twoHand:false,
+  normal:{windup:.08,active:.09,dmg:30,dash:420,recHit:.21,recMiss:.32,motion:'slash'},
+  skills:[
+    sk('サイドバイト','slash',0.18,.13,1,58,80,560,.40,.72),
+    sk('ラピッドバイト','slash',0.36,.40,4,22,76,300,.50,.86),
+    sk('アクセル・レイド','slash',0.38,.18,1,62,84,900,.50,.92),
+    sk('アーマーピアース','thrust',0.48,.16,1,92,82,480,.60,1.02)]},
+ {id:'mace',name:'片手棍',trait:'パリィで大きくよろける',firstAdjust:1.02,desc:'短中リーチの打撃。パリィ成功時に相手が長くよろけて大きく吹き飛ぶ、守って殴る型。',
+  reach:92,move:.97,stepSpeed:520,stepTime:.21,stepCd:.52,parryWin:.20,parryStagger:1.15,parryKnock:190,hitKnock:340,blade:58,twoHand:false,
+  normal:{windup:.14,active:.11,dmg:46,dash:300,recHit:.31,recMiss:.44,motion:'overhead'},
+  skills:[
+    sk('パワー・ストライク','overhead',0.32,.16,1,84,98,420,.54,.94),
+    sk('トリニティ・アーツ','overhead',0.5,.40,3,36,92,280,.60,1.00),
+    sk('ミョルニルハンマー','overhead',0.52,.22,1,82,100,700,.62,1.06),
+    sk('ブルータル・ストライク','overhead',0.64,.20,1,124,100,480,.72,1.20)]},
+ {id:'katana',name:'カタナ',trait:'高威力・長めの硬直',firstAdjust:1.06,desc:'中長リーチで一撃が重い。予備動作と硬直が長めなので、外すと大きく隙を見せる。',
+  reach:116,move:1.00,stepSpeed:540,stepTime:.22,stepCd:.52,parryWin:.18,parryStagger:.90,parryKnock:170,hitKnock:260,blade:84,twoHand:true,
+  normal:{windup:.16,active:.11,dmg:48,dash:320,recHit:.33,recMiss:.46,motion:'slash'},
+  skills:[
+    sk('浮舟','upward',0.36,.16,1,88,120,420,.58,1.00),
+    sk('緋扇','slash',0.54,.32,2,52,112,320,.62,1.06),
+    sk('辻風','slash',0.56,.22,1,86,124,840,.64,1.12),
+    sk('旋車','spin',0.68,.36,2,68,120,520,.74,1.26)]},
+ {id:'greatsword',name:'両手剣',trait:'長リーチ・大硬直',firstAdjust:1.02,desc:'長リーチ・高威力だが低速で大硬直、移動も遅い。パリィの受け付けは広く守りも強い。',
+  reach:126,move:.88,stepSpeed:470,stepTime:.20,stepCd:.58,parryWin:.22,parryStagger:1.00,parryKnock:220,hitKnock:320,blade:96,twoHand:true,
+  normal:{windup:.20,active:.13,dmg:58,dash:280,recHit:.39,recMiss:.56,motion:'overhead'},
+  skills:[
+    sk('ブラスト','overhead',0.4,.18,1,96,132,420,.64,1.10),
+    sk('サイクロン','spin',0.58,.38,2,54,124,300,.68,1.16),
+    sk('アバランシュ','overhead',0.6,.24,1,94,134,720,.70,1.22),
+    sk('メテオフォール','overhead',0.74,.22,1,146,136,500,.82,1.38)]},
+ {id:'axe',name:'両手斧',trait:'最高威力・吹き飛ばし大',firstAdjust:0.95,desc:'中リーチで最高クラスの威力と吹き飛ばし。低速で、空振りの硬直は最大級に大きい。',
+  reach:108,move:.90,stepSpeed:480,stepTime:.20,stepCd:.58,parryWin:.19,parryStagger:1.05,parryKnock:260,hitKnock:430,blade:74,twoHand:true,
+  normal:{windup:.22,active:.13,dmg:62,dash:280,recHit:.41,recMiss:.60,motion:'overhead'},
+  skills:[
+    sk('ランバー・ジャック','overhead',0.42,.18,1,102,114,420,.66,1.16),
+    sk('ワール・ウインド','spin',0.6,.38,2,58,110,300,.70,1.22),
+    sk('クレセント・アバランシュ','overhead',0.62,.24,1,98,118,700,.72,1.28),
+    sk('アルティメット・ブレイカー','overhead',0.78,.22,1,156,116,480,.86,1.46)]},
+ {id:'spear',name:'槍',trait:'最長リーチの突き',firstAdjust:1.3,desc:'最長リーチの突きで遠くから触れる。近すぎると穂先が当たらず威力が落ち、パリィも弱め。',
+  reach:148,move:.98,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.14,parryStagger:.70,parryKnock:120,hitKnock:210,blade:128,twoHand:true,
+  normal:{windup:.14,active:.11,dmg:42,dash:300,recHit:.31,recMiss:.44,motion:'thrust'},
+  skills:[
+    sk('フェイタル・スラスト','thrust',0.3,.15,1,80,158,560,.56,.96),
+    sk('ヘリカル・トワイス','stab',0.48,.34,2,42,150,300,.60,1.02),
+    sk('ソニック・チャージ','thrust',0.5,.20,1,78,164,900,.62,1.08),
+    sk('ディメンション・スタンピード','thrust',0.66,.20,1,120,160,620,.74,1.24)]},
+ /* --- ユニークスキル（解放するまで選択画面に出ない） --- */
+ {id:'dual',name:'二刀流',trait:'両手の直剣・高速',unique:true,
+  desc:'両手に直剣を構えるユニークスキル。移動とステップが速く、通常攻撃は左右交互の2連撃で片手直剣より重い。パリィの受け付けもやや広いが、被ダメージはわずかに重い。',
+  reach:97,move:1.12,stepSpeed:600,stepTime:.24,stepCd:.42,parryWin:.20,parryStagger:.80,parryKnock:140,hitKnock:210,blade:72,twoHand:false,dual:true,damageTakenMult:1.04,firstAdjust:1.18,
+  normal:{windup:.10,active:.18,hits:2,dmg:24,dash:360,recHit:.28,recMiss:.38,motion:'slash'},
+  skills:[
+    sk('ダブル・サーキュラー','spin',0.26,.24,2,40,106,720,.56,.94),
+    sk('クロス・ブロック','slash',0.10,.50,2,30,110,520,.45,.80,{special:'counter'}),
+    sk('スターバースト・ストリーム','slash',0.55,1.60,16,8,102,180,.60,1.10,{knock:320}),
+    sk('ジ・イクリプス','slash',0.76,2.43,27,5,104,170,.70,1.50,{knock:330})]},
+ {id:'divine',name:'神聖剣',trait:'直剣＋大盾・鉄壁',unique:true,
+  desc:'直剣と大盾を構えるユニークスキル。移動は遅いがパリィの受け付けが最も広く、成功時に相手が長くよろける。通常攻撃は剣→盾打撃の2段。（ディバインソード以外のスキル名は創作名）',
+  reach:112,move:.86,stepSpeed:470,stepTime:.20,stepCd:.58,parryWin:.23,parryStagger:1.05,parryKnock:230,hitKnock:300,blade:84,twoHand:false,shield:true,parryCooldown:1.60,parryWhiffExtra:.20,firstAdjust:1.08,
+  normal:{windup:.16,active:.22,hits:2,dmg:26,dash:300,recHit:.36,recMiss:.50,motion:'slash'},
+  skills:[
+    sk('シールドバッシュ','overhead',0.34,.16,1,82,92,460,.54,.94),
+    sk('ソード＆シールド','slash',0.50,.42,3,34,112,300,.60,1.02),
+    sk('シールドチャージ','thrust',0.50,.22,1,80,120,820,.58,1.00),
+    sk('ディバインソード','overhead',0.72,.22,1,128,122,540,.80,1.35,{colorOverride:'#ffd76e'})]}
+];
+var WEAPON_BY_ID={};
+WEAPONS.forEach(function(w){WEAPON_BY_ID[w.id]=w;});
+var MODES={
+  first:{label:'初撃決着',desc:'一度の攻撃で最大HPの10%以上のダメージ、または相手HPを半分以下にしたら勝ち。10%未満のヒットでは決着しない。'},
+  half:{label:'半減決着',desc:'HPが半分以下になった側の負け。'},
+  full:{label:'全損決着',desc:'HPが0になった側の負け。'}
+};
+/* 初撃決着（原作ルール）: 一度の攻撃の合計ダメージが最大HPの10%以上、
+   または相手HPが50%以下で決着。素のダメージは最大でも重撃156（7.8%）で
+   10%に届く攻撃が無いため、初撃モード内でのみスキル威力を引き上げる
+   （半減・全損のダメージは不変）。通常攻撃は倍率1.0で決して届かず、
+   重撃は全武器で10%以上、単発・連撃・突進は武器により届く/届かない。 */
+var FIRST_STRIKE_THRESHOLD=HP_MAX*0.10; // 200
+var FIRST_DMG_MULT={normal:1.0,sk0:1.7,sk1:1.85,sk2:1.9,sk3:2.3};
+function firstModeMult(s){
+  var adj=(s.weaponId&&WEAPON_BY_ID[s.weaponId]&&WEAPON_BY_ID[s.weaponId].firstAdjust)||1;
+  return (FIRST_DMG_MULT[s.kind]||1)*adj;
+}
+/* その攻撃1回の名目合計ダメージ（初撃モード換算、槍の近距離減衰・反撃上限の前） */
+function nominalAttackDamage(s){
+  // 実ダメージは1発ごとに丸めるので、合計もその形で数える
+  return Math.round(s.dmg*(mode==='first'?firstModeMult(s):1))*s.hits;
+}
+function reachesFirstStrike(s){
+  return mode==='first'&&nominalAttackDamage(s)>=FIRST_STRIKE_THRESHOLD;
+}
+var DIFFS={
+  weak:  {label:'弱い',react:.38,parryChance:.12,parryErr:.16,stepChance:.10,feintChance:.07,punishChance:.45,aggression:.62,attackGap:1.3,speed:.9, mistake:.22,escapeChain:3,spamParry:.35},
+  normal:{label:'普通',react:.24,parryChance:.30,parryErr:.08,stepChance:.20,feintChance:.16,punishChance:.75,aggression:.8,attackGap:1.15, speed:1,  mistake:.1,escapeChain:2,spamParry:.65},
+  strong:{label:'強い',react:.13,parryChance:.45,parryErr:.05,stepChance:.30,feintChance:.26,punishChance:.94,aggression:1.05,attackGap:.8,speed:1.07,mistake:.03,escapeChain:2,spamParry:.85}
+};
+var difficulty='normal',mode='half';
+/* --- ユニークスキル解放状態（この端末に保存。壊れていても通常武器で遊べる） --- */
+var SAVE_KEY='sao-duel-unlocks-v1';
+var unlocks={dual:false,divine:false,newDual:false,newDivine:false,
+             matches:0,strongSinceDivine:0};
+function loadUnlocks(){
+  unlocks={dual:false,divine:false,newDual:false,newDivine:false,
+           matches:0,strongSinceDivine:0};
+  try{
+    var raw=window.localStorage.getItem(SAVE_KEY);
+    if(!raw)return;
+    var d=JSON.parse(raw);
+    if(!d||typeof d!=='object')return;
+    unlocks.dual=d.dual===true;
+    unlocks.divine=d.divine===true;
+    unlocks.newDual=d.newDual===true&&unlocks.dual;
+    unlocks.newDivine=d.newDivine===true&&unlocks.divine;
+    unlocks.matches=(typeof d.matches==='number'&&d.matches>=0)?Math.floor(d.matches):0;
+    unlocks.strongSinceDivine=(typeof d.strongSinceDivine==='number'&&d.strongSinceDivine>=0)
+      ?Math.floor(d.strongSinceDivine):0;
+  }catch(e){/* 保存が壊れていても初期状態で続行 */}
+}
+function saveUnlocks(){
+  try{window.localStorage.setItem(SAVE_KEY,JSON.stringify(unlocks));}catch(e){}
+}
+loadUnlocks();
+var playerParryThisMatch=0,freezeT=0,divineJustUnlocked=false;
+function visibleWeapons(){
+  return WEAPONS.filter(function(w){
+    if(!w.unique)return true;
+    return w.id==='dual'?unlocks.dual:unlocks.divine;
+  });
+}
+function cpuDisplayName(){
+  // 神聖剣CPUは開始前は「不明」、カウントダウンで正体表示
+  if(cpuWeaponId==='divine'&&phase==='ready')return '不明';
+  return WEAPON_BY_ID[cpuWeaponId].name;
+}
+var playerWeaponId='sword';
+var cpuWeaponId=WEAPONS[Math.floor(Math.random()*9)].id; // 通常9武器のみ（神聖剣は抽選で別途）
+var phase='ready'; // ready | count | fight | ended
+var countT=0,countShown=0,fightTime=0,endT=0,result=null,shake=0,globalT=0;
+var resultReason=null; // {player:'strike'|'half'|'full'|null, cpu:...} その側が決着条件を満たした理由
+var matchStats=null;
+function freshStats(){
+  return {parrySuccess:0,parryInstantDecisions:0,
+    skillStarted:0,skillLanded:0,strikeSkillStarted:0,strikeSkillLanded:0,
+    strikeDecisions:0};
+}
+matchStats=freshStats();
+var particles=[],floaters=[],afterimages=[];
+var muted=false,autoPlayer=false,cpuFrozen=false;
+
+function weaponOf(f){return WEAPON_BY_ID[f.weaponId];}
+function makeSpec(f,kind){
+  var w=weaponOf(f);
+  if(kind==='normal'){
+    var n=w.normal;
+    return {kind:kind,weaponId:f.weaponId,label:'通常攻撃',skill:false,role:null,motion:n.motion,hits:n.hits||1,
+      windup:n.windup,active:n.active,dmg:n.dmg,range:w.reach,dash:n.dash,
+      recHit:n.recHit,recMiss:n.recMiss,color:'#ffffff',knock:w.hitKnock};
+  }
+  var idx=Number(kind.slice(2)),s=w.skills[idx];
+  return {kind:kind,weaponId:f.weaponId,label:s.name,skill:true,role:ROLES[idx],skillIndex:idx,motion:s.motion,
+    hits:s.hits,windup:s.windup,active:s.active,dmg:s.dmg,range:s.range,dash:s.dash,
+    recHit:s.recHit,recMiss:s.recMiss,color:s.colorOverride||SKILL_COLORS[idx],
+    knock:s.knock||w.hitKnock,special:s.special||null,armor:!!s.armor};
+}
+function makeFighter(side,weaponId){
+  return {
+    side:side, isPlayer:side==='player', weaponId:weaponId,
+    x:side==='player'?250:590, dir:side==='player'?1:-1,
+    hp:HP_MAX, state:'idle', action:null, spec:null, t:0, vx:0, knock:0,
+    landed:false, parryResolved:false, swings:[], actionId:0,
+    attackDamageDealt:0, firstStrike:false, counterFromParry:false,
+    stepDir:0, stepCd:0, parryCd:0, bufferedAction:null, invuln:0, flash:0, moveDir:0, walkPhase:0, swungSound:false, hitDur:.4,
+    ai:{think:0,attackCd:1,moveDir:0,prefRange:160,seenActionId:0,reactedActionId:0,
+        reactTimer:-1,reactKind:null,punishTimer:-1,punishForId:'',feintFollow:null,
+        escapeCd:0,consecNormal:0,lastNormalHitT:-9,escapePending:false,
+        oppNormalStreak:0,oppNormalT:-9}
+  };
+}
+var player=makeFighter('player',playerWeaponId),cpu=makeFighter('cpu',cpuWeaponId);
+var input={left:false,right:false};
+
+function oppOf(f){return f.isPlayer?cpu:player;}
+function dist(){return Math.abs(cpu.x-player.x);}
+function canAct(f){return f.state==='idle'||f.state==='move';}
+function spec(f){return f.spec;}
+function attackPhase(f){
+  if(f.state!=='attack'||!f.spec)return null;
+  var s=f.spec;
+  if(f.t<s.windup)return 'windup';
+  if(f.t<s.windup+s.active)return 'active';
+  return 'recovery';
+}
+function attackTotal(f){
+  var s=f.spec;
+  return s.windup+s.active+(f.landed?s.recHit:s.recMiss);
+}
+function isVulnerableWindow(f){
+  return f.state==='stagger'||attackPhase(f)==='recovery';
+}
+function potentialReach(s){return s.range+s.dash*s.active*.75;}
+
+/* ---------- audio: original synthesized SE only ---------- */
+var AC=null;
+function audio(){
+  if(muted)return null;
+  if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;} }
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,vol,slideTo,delay){
+  var ac=audio(); if(!ac)return;
+  var t0=ac.currentTime+(delay||0);
+  var o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t0);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t0+dur);
+  g.gain.setValueAtTime(vol||.12,t0);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+dur+.02);
+}
+function noise(dur,vol,freq,delay){
+  var ac=audio(); if(!ac)return;
+  var t0=ac.currentTime+(delay||0);
+  var len=Math.max(1,ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate);
+  var d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=ac.createBufferSource(); src.buffer=buf;
+  var f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||1800; f.Q.value=.8;
+  var g=ac.createGain(); g.gain.value=vol||.15;
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0);
+}
+var sfx={
+  swing:function(skill){noise(skill?.22:.13,skill?.2:.12,skill?2600:1900);},
+  charge:function(){tone(520,.3,'sawtooth',.035,1240);},
+  hit:function(skill){noise(.12,.22,900);tone(skill?180:220,.14,'square',.1,70);},
+  parry:function(){tone(2093,.28,'triangle',.16);tone(3136,.2,'sine',.1,null,.02);noise(.08,.1,4200);},
+  step:function(){noise(.1,.06,700);},
+  beep:function(final){tone(final?1180:660,final?.34:.16,'square',.09);},
+  win:function(){[523,659,784,1047].forEach(function(f,i){tone(f,.24,'triangle',.12,null,i*.13);});},
+  lose:function(){[392,330,262].forEach(function(f,i){tone(f,.3,'triangle',.11,null,i*.16);});}
+};
+
+/* ---------- status / HUD / setup rendering ---------- */
+var statusEl=document.getElementById('status');
+function setStatus(html){statusEl.innerHTML=html;}
+function hpColor(hp){
+  var hue;
+  if(mode==='half'||mode==='first'){
+    var r=Math.max(0,Math.min(1,(hp-HALF)/(HP_MAX-HALF)));
+    hue=42+(140-42)*r; // yellow near the half line -> green at full
+  }else{
+    hue=140*Math.max(0,Math.min(1,hp/HP_MAX)); // red -> yellow -> green
+  }
+  return 'linear-gradient(180deg,hsl('+hue+',90%,72%),hsl('+hue+',80%,48%))';
+}
+function fmtTime(s){
+  var m=Math.floor(s/60),ss=Math.floor(s%60);
+  return m+':'+(ss<10?'0':'')+ss;
+}
+function updateHUD(){
+  var pf=document.getElementById('hp-player-fill'),cf=document.getElementById('hp-cpu-fill');
+  pf.style.width=(player.hp/HP_MAX*100)+'%'; pf.style.background=hpColor(player.hp);
+  cf.style.width=(cpu.hp/HP_MAX*100)+'%'; cf.style.background=hpColor(cpu.hp);
+  document.getElementById('hp-player-num').textContent=Math.round(player.hp/HP_MAX*100)+'%';
+  document.getElementById('hp-cpu-num').textContent=Math.round(cpu.hp/HP_MAX*100)+'%';
+  document.getElementById('timer').textContent=fmtTime(fightTime);
+  document.getElementById('mode-now').textContent=MODES[mode].label;
+  document.getElementById('diff-now').textContent='CPU：'+DIFFS[difficulty].label;
+  document.getElementById('player-weapon-tag').textContent='（'+WEAPON_BY_ID[playerWeaponId].name+'）';
+  document.getElementById('cpu-weapon-tag').textContent='（'+cpuDisplayName()+'）';
+  document.getElementById('btn-step').classList.toggle('cooling',player.stepCd>0);
+  document.getElementById('btn-parry').classList.toggle('cooling',player.parryCd>0);
+}
+function reachLabel(r){return r>=140?'最長':r>=120?'長め':r>=108?'中長':r>=96?'中':r>=84?'短中':'最短';}
+function speedLabel(v){return v>=1.12?'速い':v>=1.04?'やや速い':v>=.96?'普通':v>=.9?'やや遅い':'遅い';}
+function windupLabel(v){return v<=.28?'予備動作 短い':v<=.42?'予備動作 普通':v<=.55?'予備動作 長め':'予備動作 長い';}
+function renderSetup(){
+  var grid=document.getElementById('weapon-grid');
+  grid.innerHTML='';
+  document.getElementById('weapon-count-note').textContent=
+    '（'+visibleWeapons().length+'種・各4スキル）';
+  document.getElementById('rumor').hidden=
+    !(unlocks.matches>=10&&!(unlocks.dual&&unlocks.divine));
+  var hw=document.getElementById('howto-weapons');
+  if(hw&&(unlocks.dual||unlocks.divine)){
+    var extra='';
+    if(unlocks.dual)extra+='／二刀流（両手の直剣・高速、通常攻撃は2連撃。クロス・ブロックは受け反撃2連撃、長連撃は途中から抜けられる）';
+    if(unlocks.divine)extra+='／神聖剣（直剣＋大盾、パリィ受け付けが最も広いが移動遅め・再使用長め）';
+    hw.innerHTML='<b>武器は'+visibleWeapons().length+'種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（最短・最速・ステップ長め）／片手棍（パリィ成功時のよろけと吹き飛ばしが大きい）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（最長リーチの突き。近すぎると威力が落ちる、パリィ弱め）'+extra+'。CPUの武器は試合ごとにランダム。';
+  }
+  visibleWeapons().forEach(function(w){
+    var b=document.createElement('button');
+    b.type='button'; b.className='weapon-btn';
+    b.setAttribute('data-weapon',w.id);
+    b.setAttribute('aria-pressed',w.id===playerWeaponId?'true':'false');
+    var isNew=(w.id==='dual'&&unlocks.newDual)||(w.id==='divine'&&unlocks.newDivine);
+    b.innerHTML=w.name+(isNew?' <span class="new-badge">NEW</span>':'')+
+      '<small>'+w.trait+'</small>';
+    b.addEventListener('click',function(){setPlayerWeapon(w.id);});
+    grid.appendChild(b);
+  });
+  var w=WEAPON_BY_ID[playerWeaponId];
+  var stepDist=Math.round(w.stepSpeed*w.stepTime);
+  var traits=[
+    'リーチ '+reachLabel(w.reach),
+    '移動 '+speedLabel(w.move),
+    '通常威力 '+(w.normal.hits>1?w.normal.dmg+'×'+w.normal.hits+'連':w.normal.dmg)+
+      '（最大HPの'+Math.round(w.normal.dmg*(w.normal.hits||1)/HP_MAX*1000)/10+'%）',
+    'パリィ受付 '+(w.parryWin>=.22?'最も広い':w.parryWin>=.20?'広い':w.parryWin>=.17?'普通':'狭い'),
+    'パリィ時のよろけ '+(w.parryStagger>=1.05?'大きい':w.parryStagger>=.85?'普通':'小さい'),
+    'ステップ '+(stepDist>=150?'長い':stepDist>=115?'普通':'短い'),
+    '吹き飛ばし '+(w.hitKnock>=380?'最大級':w.hitKnock>=300?'大きい':w.hitKnock>=230?'普通':'小さい')
+  ];
+  if(w.id==='spear')traits.push('近すぎると威力低下');
+  if(w.dual)traits.push('通常攻撃 2連撃','被ダメージ わずかに重い');
+  if(w.shield)traits.push('パリィ再使用 長め','パリィ空振り硬直 大きめ');
+  var html='<div class="wd-head"><span class="wd-name">'+w.name+'</span>'+
+    '<span class="wd-desc">'+w.desc+'</span></div>'+
+    '<div class="wd-traits">'+traits.map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>'+
+    '<ul class="wd-skills">'+w.skills.map(function(s,i){
+      var dmg=s.hits>1?(s.dmg+'×'+s.hits+'連'):(s.dmg+'');
+      var meta='威力'+dmg+'・'+windupLabel(s.windup)+'・空振り硬直 '+(s.recMiss>=1.2?'大':s.recMiss>=.95?'中':'小');
+      if(mode==='first'){
+        var total=Math.round(s.dmg*FIRST_DMG_MULT['sk'+i]*(w.firstAdjust||1))*s.hits;
+        var pct=Math.round(total/HP_MAX*1000)/10;
+        meta='初撃威力 '+total+'（最大HPの'+pct+'%）'+
+          (total>=FIRST_STRIKE_THRESHOLD?'・<b>10%以上＝一撃決着級</b>':'・10%未満')+
+          '・'+windupLabel(s.windup);
+      }
+      var roleLabel=s.special==='counter'?'反撃':ROLES[i];
+      return '<li><span class="role role-'+i+'">'+roleLabel+'</span>'+
+        '<span class="sk-name">'+s.name+'</span>'+
+        '<span class="sk-meta">'+meta+'</span></li>';
+    }).join('')+'</ul>';
+  document.getElementById('weapon-detail').innerHTML=html;
+  document.getElementById('cpu-weapon-label').innerHTML=
+    'CPUの武器：<b>'+cpuDisplayName()+'</b> <span class="note">（試合ごとにランダム）</span>';
+  var keys=['U','I','O','P'];
+  w.skills.forEach(function(s,i){
+    var btn=document.getElementById('btn-sk'+(i+1));
+    var roleLabel=s.special==='counter'?'反撃':ROLES[i];
+    btn.querySelector('b').textContent=s.name;
+    btn.querySelector('small').textContent=roleLabel+'・'+keys[i];
+    btn.setAttribute('aria-label',roleLabel+'スキル '+s.name);
+  });
+  document.getElementById('start-summary').innerHTML=
+    'あなた：<b>'+w.name+'</b>　CPU：<b>'+cpuDisplayName()+'</b>（'+DIFFS[difficulty].label+'）<br>'+
+    MODES[mode].label+'：'+MODES[mode].desc+'<br>ソードスキルは武器が光ってから踏み込む。外すと大きな硬直が残る。';
+  var panel=document.getElementById('hp-panel');
+  panel.className='hp-panel mode-'+mode;
+  var halfText=mode==='half'?'白線＝半減ライン':(mode==='first'?'10%以上の一撃／白線＝半減で決着':'HP0で決着');
+  document.getElementById('player-half-label').textContent=halfText;
+  document.getElementById('cpu-half-label').textContent=halfText;
+  document.querySelectorAll('[data-mode]').forEach(function(b){
+    b.setAttribute('aria-pressed',b.getAttribute('data-mode')===mode?'true':'false');
+  });
+  updateHUD();
+}
+function setPlayerWeapon(id){
+  if(!WEAPON_BY_ID[id])return;
+  if(WEAPON_BY_ID[id].unique&&
+     !(id==='dual'?unlocks.dual:unlocks.divine))return; // 未解放は選べない
+  playerWeaponId=id;
+  if(id==='dual'&&unlocks.newDual){unlocks.newDual=false;saveUnlocks();}
+  if(id==='divine'&&unlocks.newDivine){unlocks.newDivine=false;saveUnlocks();}
+  if(phase==='ready'){player=makeFighter('player',playerWeaponId);}
+  renderSetup();
+  setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。決着モードを選んで「開始する（Enter）」を押してね。');
+}
+function setMode(m){
+  if(!MODES[m])return;
+  mode=m; renderSetup();
+  setStatus('決着モード：<b>'+MODES[m].label+'</b>。'+MODES[m].desc);
+}
+function rollCpuWeapon(){
+  /* 神聖剣CPUは難易度「強い」のときだけ1/8で出現。強いCPU戦を10戦終えても
+     出現しなければ次戦は必ず出現する（救済は表示しない）。 */
+  if(difficulty==='strong'&&
+     (unlocks.strongSinceDivine>=10||Math.random()<1/8)){
+    cpuWeaponId='divine';
+  }else{
+    cpuWeaponId=WEAPONS[Math.floor(Math.random()*9)].id;
+  }
+  if(phase==='ready'){cpu=makeFighter('cpu',cpuWeaponId);}
+}
+/* パリィ成功時: 片手直剣で1試合に3回決めると二刀流に覚醒する。
+   覚醒自体にダメージや確定反撃は付けない（通常のパリィ反撃上限のまま）。 */
+function onParrySuccess(def){
+  if(!def.isPlayer||autoPlayer||cpuFrozen||phase!=='fight')return;
+  if(player.weaponId!=='sword')return;
+  playerParryThisMatch++;
+  if(playerParryThisMatch>=3&&!unlocks.dual){
+    unlocks.dual=true;unlocks.newDual=true;saveUnlocks();
+    player.weaponId='dual';playerWeaponId='dual';
+    freezeT=1.1;
+    document.getElementById('awaken-title').textContent='二本目の剣を抜いた';
+    document.getElementById('awaken-sub').textContent='ユニークスキル習得：二刀流';
+    document.getElementById('awaken-overlay').hidden=false;
+    sfx.win();tone(1568,.5,'triangle',.14,2093,.05);
+    burst(player.x,GROUND-120,'#38e1ff',36,380);
+    setStatus('<b>ユニークスキル習得：二刀流！</b>残りの試合は二刀流で戦える。');
+    renderSetup();
+  }
+}
+
+/* ---------- actions ---------- */
+function startAction(f,kind,opts){
+  opts=opts||{};
+  if(phase!=='fight')return false;
+  if(!opts.force&&!canAct(f))return false;
+  if(kind==='step'&&f.stepCd>0&&!opts.force)return false;
+  if(kind==='parry'&&f.parryCd>0&&!opts.force)return false;
+  f.actionId++; f.t=0; f.landed=false; f.parryResolved=false; f.hitCount=0;
+  f.chainCount=0;
+  /* Acting at all breaks the opponent's consecutive-normal chain. */
+  f.ai.consecNormal=0; f.ai.escapePending=false;
+  /* Track plain normal-attack spam so the AI can start reading it. */
+  var oai=oppOf(f).ai;
+  if(kind==='normal'){
+    oai.oppNormalStreak=(fightTime-oai.oppNormalT<=2.0)?oai.oppNormalStreak+1:1;
+    oai.oppNormalT=fightTime;
+  }else if(kind.indexOf('sk')===0||kind==='step'||kind==='parry'){
+    oai.oppNormalStreak=0;
+  }
+  f.assistBroken=false;
+  f.swings=[]; f.moveDir=0; f.swungSound=false; f.spec=null;
+  f.attackDamageDealt=0;
+  f.counterFromParry=oppOf(f).state==='stagger';
+  if(kind==='normal'||kind.indexOf('sk')===0){
+    f.spec=opts.spec||makeSpec(f,kind);
+    f.action=kind;
+    if(kind==='normal'&&!opts.spec){
+      /* Spam fatigue: the 3rd+ normal in a row (no skill/step/parry between)
+         recovers slower, so mashing opens a bigger window each time. */
+      var streak=oppOf(f).ai.oppNormalStreak;
+      if(streak>=5)f.spec.recHit+=.16;
+      else if(streak>=3)f.spec.recHit+=.09;
+      if(streak>=3)f.spec.recMiss+=.06;
+    }
+    f.swings=f.spec.hits>1?new Array(f.spec.hits).fill(false):[false];
+    if(f.spec.special==='counter'&&!opts.spec){
+      f.state='counter'; // クロス・ブロック: 短い防御構え
+    }else{
+      f.state='attack';
+    }
+    if(f.spec.skill){
+      sfx.charge();
+      matchStats.skillStarted++;
+      if(reachesFirstStrike(f.spec))matchStats.strikeSkillStarted++;
+    }
+  }else if(kind==='parry'){
+    f.state='parry'; f.action='parry';
+  }else if(kind==='step'){
+    f.state='step'; f.action='step';
+    f.stepDir=opts.dir||(-f.dir);
+    f.invuln=Math.min(.18,weaponOf(f).stepTime*.75); sfx.step();
+  }else if(kind==='feint'){
+    f.state='feint'; f.action='feint';
+    f.ai.feintFollow=opts.follow||'stepBack';
+    sfx.charge();
+  }else{
+    return false;
+  }
+  return true;
+}
+function playerAction(kind){
+  if(phase!=='fight')return;
+  if(player.state==='parry'&&player.parryResolved&&(kind==='normal'||kind==='sk0')){
+    player.bufferedAction=kind;return; // counter input buffer after a parry
+  }
+  if((player.state==='hit'||player.state==='recover')&&
+     (kind==='step'||kind==='parry')){
+    // escape buffer: lets the player slip out of a long multi-hit
+    player.bufferedAction=kind;
+    player.bufferedDir=(input.right?1:0)-(input.left?1:0);
+    return;
+  }
+  if(kind==='step'){
+    var d=(input.right?1:0)-(input.left?1:0);
+    startAction(player,'step',{dir:d||(-player.dir)});
+  }else{
+    startAction(player,kind);
+  }
+}
+function toHitstun(f,dur,knockDir,knockSpeed){
+  f.state='hit'; f.action=null; f.spec=null; f.t=0; f.hitDur=dur;
+  f.knock=knockDir*(knockSpeed||230); f.flash=.16;
+}
+function toStagger(f,dur,knockSpeed){
+  f.state='stagger'; f.action=null; f.spec=null; f.t=0; f.hitDur=dur;
+  f.knock=-f.dir*(knockSpeed||150);
+}
+
+/* ---------- effects ---------- */
+function burst(x,y,color,n,speed){
+  if(reduced)n=Math.min(n,6);
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2,v=(.3+Math.random()*.7)*(speed||260);
+    particles.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.35+Math.random()*.3,t:0,color:color,r:1.5+Math.random()*2.5});
+  }
+}
+function floater(x,y,text,color,big){
+  floaters.push({x:x,y:y,text:text,color:color,t:0,big:!!big});
+}
+
+/* ---------- combat resolution ---------- */
+function activeSwing(f){
+  if(f.state!=='attack'||!f.spec)return -1;
+  var s=f.spec,t=f.t;
+  if(t<s.windup||t>=s.windup+s.active)return -1;
+  if(s.hits<=1)return 0;
+  var seg=s.active/s.hits;
+  var idx=Math.floor((t-s.windup)/seg);
+  if(idx>=s.hits)return -1;
+  // each hit connects in the first 70% of its segment
+  if((t-s.windup)-idx*seg>seg*.7)return -1;
+  return idx;
+}
+function damageFactor(atk){
+  // Spear: too close and the point cannot bite.
+  if(atk.weaponId!=='spear')return 1;
+  var gap=dist();
+  if(gap>=95)return 1;
+  if(gap>=70)return .6;
+  return .35;
+}
+function resolveHits(){
+  var events=[];
+  [player,cpu].forEach(function(atk){
+    var sw=activeSwing(atk);
+    if(sw<0||atk.swings[sw])return;
+    var def=oppOf(atk),s=atk.spec;
+    if(dist()>s.range)return; // still travelling; may connect later in the active window
+    atk.swings[sw]=true; // contact attempted exactly once per swing
+    /* クロス・ブロックの2発目は、よろけから被弾に移った直後の無敵
+       （反撃の重ね掛け防止）では回避扱いにしない。合計は反撃上限
+       （最大HPの9%）の内側に収まる。ステップ無敵は通常どおり回避。 */
+    if(def.invuln>0&&!(s.pierceHitInvuln&&def.state==='hit')){
+      events.push({type:'evade',atk:atk,def:def,spec:s});
+    }else if(def.state==='parry'&&def.t<=weaponOf(def).parryWin){
+      events.push({type:'parry',atk:atk,def:def,spec:s});
+    }else if(def.state==='counter'){
+      events.push({type:'counter',atk:atk,def:def,spec:s});
+    }else{
+      events.push({type:'hit',atk:atk,def:def,
+        dmg:Math.round(s.dmg*damageFactor(atk)*(mode==='first'?firstModeMult(s):1)*
+          (weaponOf(def).damageTakenMult||1)),
+        skill:s.skill,spec:s});
+    }
+  });
+  var cleanHits=[];
+  events.forEach(function(ev){
+    var atk=ev.atk,def=ev.def;
+    var contactX=(atk.x+def.x)/2,contactY=GROUND-108;
+    if(ev.type==='evade'){
+      floater(def.x,GROUND-176,'回避','#9fd8ff');
+      if(atk.isPlayer&&!autoPlayer)setStatus('ステップでかわされた！<span class="warn">硬直に注意。</span>');
+    }else if(ev.type==='parry'){
+      def.parryResolved=true;
+      def.parryVsNormal=ev.spec.kind==='normal';
+      matchStats.parrySuccess++;
+      var dw=weaponOf(def);
+      if(def.state==='parry')def.t=Math.max(def.t,dw.parryWin);
+      /* Parry reward cap: the stagger lasts long enough for the defender's
+         normal attack or single skill (sk0) to connect, but multi / charge /
+         heavy skills (sk1-sk3, longer windups) only become active after the
+         attacker recovers and can step or parry. Weapon flavour (mace etc.)
+         shifts it slightly inside that cap. */
+      var defSk0=dw.skills[0].windup;
+      var defOther=Math.min(dw.skills[1].windup,dw.skills[2].windup,dw.skills[3].windup);
+      var bonus=Math.max(-.03,Math.min(.05,(dw.parryStagger-.85)*.15));
+      if(weaponOf(atk).twoHand)bonus+=.03; // two-handed weapons stagger a bit longer
+      var stagger=.16+defSk0+.08+bonus;
+      stagger=Math.min(stagger,.16+defOther-.08);
+      var knock=dw.parryKnock;
+      if(mode==='first'){
+        // First-hit: no guaranteed counter. Short stagger + big pushback
+        // resets the spacing and the mind-game continues.
+        stagger=Math.min(stagger*.5,.28);
+        knock=dw.parryKnock*1.7+140;
+        atk.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,atk.x-atk.dir*42));
+      }
+      toStagger(atk,stagger,knock);
+      burst(contactX,contactY,'#ffe27a',22,320);
+      floater(def.x,GROUND-186,'パリィ！','#ffe27a',true);
+      sfx.parry(); shake=Math.max(shake,reduced?0:3);
+      if(!autoPlayer){
+        if(def.isPlayer)setStatus('<b>パリィ成功！</b>相手がよろけた。今が反撃の隙！');
+        else setStatus('<span class="warn">パリィされた！</span>よろけて反撃を受ける…');
+      }
+      onParrySuccess(def);
+    }else if(ev.type==='counter'){
+      /* クロス・ブロック: 受けて反撃2連撃。反撃はパリィ反撃上限の範囲内
+         (counterFromParry の合計上限がそのまま効く)。 */
+      matchStats.parrySuccess++;
+      var cdw=weaponOf(def);
+      var cStagger=.16+cdw.skills[0].windup+.02;
+      if(mode==='first'){
+        cStagger=Math.min(cStagger*.6,.30);
+        atk.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,atk.x-atk.dir*36));
+      }
+      toStagger(atk,cStagger,cdw.parryKnock+40);
+      burst(contactX,contactY,'#c99aff',22,320);
+      floater(def.x,GROUND-186,'クロス・ブロック！','#c99aff',true);
+      sfx.parry(); shake=Math.max(shake,reduced?0:3);
+      var counterSpec={kind:'sk1',weaponId:def.weaponId,label:'クロス・ブロック',skill:true,role:'反撃',
+        skillIndex:1,motion:'slash',hits:2,windup:.11,active:.22,dmg:30,
+        range:114,dash:560,recHit:.45,recMiss:.80,color:SKILL_COLORS[1],
+        knock:cdw.hitKnock,special:null,armor:false,pierceHitInvuln:true};
+      startAction(def,'sk1',{force:true,spec:counterSpec});
+      if(!autoPlayer){
+        if(def.isPlayer)setStatus('<b>クロス・ブロック！</b>受けて反撃する。');
+        else setStatus('<span class="warn">クロス・ブロックされた！</span>');
+      }
+    }else{
+      cleanHits.push(ev);
+      if(ev.skill&&!atk.landed){
+        matchStats.skillLanded++;
+        if(reachesFirstStrike(ev.spec))matchStats.strikeSkillLanded++;
+      }
+      atk.landed=true; atk.hitCount=(atk.hitCount||0)+1;
+      var wasStaggered=def.state==='stagger';
+      /* Anti-spam: consecutive normal attacks that land without the defender
+         acting in between form a chain. From the 2nd hit the knockback grows
+         and the attacker recoils, breaking the spacing (even at the wall);
+         from the 3rd hit the damage decays. The defender's AI also slips
+         out after 2 hits (see updateAIFor). A single normal, and the parry
+         counter (chain 1), are unaffected. */
+      var chain=0;
+      if(ev.spec.kind==='normal'){
+        if(atk.hitCount===1){
+          def.ai.consecNormal=(fightTime-def.ai.lastNormalHitT<=1.4)
+            ?def.ai.consecNormal+1:1;
+          atk.chainCount=def.ai.consecNormal;
+          def.ai.lastNormalHitT=fightTime;
+          var escChain=def.isPlayer?2:DIFFS[difficulty].escapeChain;
+          if(def.ai.consecNormal>=escChain)def.ai.escapePending=true;
+        }
+        chain=atk.chainCount||1;
+        if(chain>=5)ev.dmg=Math.round(ev.dmg*.5);
+        else if(chain>=3)ev.dmg=Math.round(ev.dmg*.7);
+        /* Mashing tax: normals thrown 3+ in a row also hit softer. */
+        var nStreak=def.ai.oppNormalStreak;
+        if(nStreak>=5)ev.dmg=Math.round(ev.dmg*.45);
+        else if(nStreak>=3)ev.dmg=Math.round(ev.dmg*.65);
+      }
+      /* Parry counter cap stays below the 10% first-strike threshold, so a
+         guaranteed counter after a parry can never decide a first-strike
+         duel on the spot. The cap applies to the whole attack that started
+         while the opponent was staggered, multi-hit pile-ups included. */
+      if(wasStaggered)ev.dmg=Math.min(ev.dmg,FIRST_STRIKE_THRESHOLD-20);
+      if(atk.counterFromParry){
+        ev.dmg=Math.min(ev.dmg,Math.max(0,
+          FIRST_STRIKE_THRESHOLD-20-atk.attackDamageDealt));
+      }
+      def.hp=Math.max(0,def.hp-ev.dmg);
+      atk.attackDamageDealt+=ev.dmg;
+      if(mode==='first'&&!atk.firstStrike&&
+         atk.attackDamageDealt>=FIRST_STRIKE_THRESHOLD){
+        atk.firstStrike=true;
+        matchStats.strikeDecisions++;
+        if(atk.counterFromParry)matchStats.parryInstantDecisions++;
+        floater(def.x,GROUND-216,'一撃10%以上！','#ffd23e',true);
+      }
+      burst(contactX,contactY,ev.spec.color,ev.skill?26:16,300);
+      floater(def.x,GROUND-182,'-'+(Math.round(ev.dmg/HP_MAX*1000)/10)+'%',
+        ev.skill?'#ffd23e':'#ffffff',ev.skill);
+      if(atk.weaponId==='spear'&&damageFactor(atk)<1){
+        floater(atk.x,GROUND-210,'近すぎる','#ffb347');
+      }
+      sfx.hit(ev.skill); shake=Math.max(shake,reduced?0:(ev.skill?6:3));
+      var interrupted=attackPhase(def)==='windup'||def.state==='feint';
+      /* Long multi-hits (16/27連撃): the attacker steps in to hold the
+         spacing (see updateFighter), so an unresisting defender takes
+         nearly the full nominal total. Escape stays possible: every
+         8th hit leaves a brief free window where a buffered step/parry
+         slips out before the total reaches 10% (Starburst 8 hits = 6.8%,
+         Eclipse 8 hits = 5.2% in first-strike; unresisting, both pass 10%). */
+      var seg=ev.spec.active/ev.spec.hits;
+      /* Normal hitstun (.30s) stays below every weapon's normal cycle
+         (fastest: dagger .35s), so the defender always gets a window to
+         step/parry between spammed normals; skills keep the longer .44s. */
+      var hitDur=ev.spec.hits>=8
+        ?(atk.hitCount%8===0?Math.max(.05,seg*.7):.30)
+        :(ev.skill?.44:.30);
+      var knockSpeed=ev.spec.knock;
+      if(chain>=2)knockSpeed*=1+.7*Math.min(chain-1,3);
+      toHitstun(def,hitDur,atk.dir,knockSpeed);
+      if(chain>=2){
+        atk.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,
+          atk.x-atk.dir*30*Math.min(chain-1,3))); // recoil breaks the spacing
+      }
+      if(wasStaggered)def.invuln=Math.max(def.invuln,.3); // one counter hit only, no multi-hit pile-up
+      if(!autoPlayer){
+        if(interrupted&&def.isPlayer)setStatus('<span class="warn">予備動作を潰された！</span>');
+        else if(interrupted)setStatus('<b>予備動作を潰した！</b>');
+        else if(atk.isPlayer&&ev.skill)setStatus('<b>'+ev.spec.label+'命中！</b>短い硬直のあと追撃を狙える。');
+      }
+    }
+  });
+  if(events.length)checkEnd(cleanHits);
+}
+function checkEnd(cleanHits){
+  if(phase!=='fight')return;
+  var pDown,cDown,pReason=null,cReason=null;
+  if(mode==='first'){
+    /* Original rule: a single attack dealing >=10% of max HP (a sword
+       skill counts its total), or dropping the opponent to <=50% HP,
+       whichever comes first. Sub-10% hits only chip HP; parry / evade
+       never decide. Both conditions in the same tick = draw. */
+    if(cpu.firstStrike){pDown=true;pReason='strike';}
+    else if(player.hp<=HALF){pDown=true;pReason='half';}
+    if(player.firstStrike){cDown=true;cReason='strike';}
+    else if(cpu.hp<=HALF){cDown=true;cReason='half';}
+  }else if(mode==='half'){
+    pDown=player.hp<=HALF; cDown=cpu.hp<=HALF;
+    if(pDown)pReason='half'; if(cDown)cReason='half';
+  }else{
+    pDown=player.hp<=0; cDown=cpu.hp<=0;
+    if(pDown)pReason='full'; if(cDown)cReason='full';
+  }
+  if(!pDown&&!cDown)return;
+  phase='ended'; endT=0;
+  resultReason={player:pReason,cpu:cReason};
+  result=pDown&&cDown?'draw':(cDown?'win':'lose');
+  if(!autoPlayer&&!cpuFrozen){
+    unlocks.matches++;
+    if(cpuWeaponId==='divine'){
+      unlocks.strongSinceDivine=0;
+      if(result==='win'&&!unlocks.divine){
+        unlocks.divine=true;unlocks.newDivine=true;divineJustUnlocked=true;
+      }
+    }else if(difficulty==='strong'){
+      unlocks.strongSinceDivine++;
+    }
+    saveUnlocks();
+  }
+  if(result==='win'){cpu.state='down';player.state='win';sfx.win();}
+  else if(result==='lose'){player.state='down';cpu.state='win';sfx.lose();}
+  else{player.state='down';cpu.state='down';}
+  player.action=cpu.action=null; player.spec=cpu.spec=null; player.t=cpu.t=0;
+}
+function showResult(){
+  var title=document.getElementById('result-title'),sub=document.getElementById('result-sub');
+  var pw=WEAPON_BY_ID[playerWeaponId].name,cw=WEAPON_BY_ID[cpuWeaponId].name;
+  var head=MODES[mode].label+'・'+pw+' vs '+cw+'・'+fmtTime(fightTime)+'。';
+  var reasonText={
+    strikeWin:'最大HPの10%以上の一撃を入れた（初撃決着）。',
+    halfWin:'CPUのHPを半分以下にした（半減）。',
+    fullWin:'CPUのHPを0にした（全損）。',
+    strikeLose:'最大HPの10%以上の一撃を受けた（初撃決着）。',
+    halfLose:'あなたのHPが半分以下になった（半減）。',
+    fullLose:'あなたのHPが0になった（全損）。'
+  };
+  var r=resultReason||{};
+  if(result==='win'){title.textContent='勝利';title.className='big result-win';
+    sub.textContent=head+reasonText[(r.cpu||'half')+'Win'];}
+  else if(result==='lose'){title.textContent='敗北';title.className='big result-lose';
+    sub.textContent=head+reasonText[(r.player||'half')+'Lose'];}
+  else{title.textContent='引き分け';title.className='big result-draw';
+    var label={strike:'10%以上の一撃',half:'HP半減',full:'HP全損'};
+    sub.textContent=head+'同時に決着条件を満たした（あなた：'+(label[r.cpu]||'—')+
+      '／CPU：'+(label[r.player]||'—')+'）。';}
+  if(divineJustUnlocked){
+    sub.textContent+=' ユニークスキル習得：神聖剣！武器選択に追加された。';
+    sfx.win();
+  }
+  document.getElementById('result-overlay').hidden=false;
+  setStatus('再戦は同じ武器・決着モード・難易度（<b>R</b>キーでも可）。「設定を変える」で選び直せる。');
+}
+
+/* ---------- AI (CPU, and player side only for balance simulation) ---------- */
+function aiChooseAttack(f,opp,P){
+  var w=weaponOf(f),gap=dist(),r=Math.random();
+  var sk0=makeSpec(f,'sk0'),sk1=makeSpec(f,'sk1'),sk2=makeSpec(f,'sk2'),sk3=makeSpec(f,'sk3');
+  if(f.ai.oppNormalStreak>=3&&fightTime-f.ai.oppNormalT<=2.0){
+    // Opponent is mashing normals: answer fast or bait the parry instead of
+    // starting a slow skill that gets interrupted.
+    if(gap<=w.reach+30){
+      if(r<.35)return 'wait';
+      if(r<.65)return 'normal';
+      if(r<.90)return 'sk0';
+      return 'stepBack';
+    }
+    if(r<.40)return 'wait';
+    if(r<.75)return 'stepIn';
+    return 'approach';
+  }
+  if(f.weaponId==='dual'){
+    // 長連撃は近距離専用、クロス・ブロックは反応で使うので通常選択では振らない
+    if(gap<=w.reach){
+      if(mode==='first'){
+        // 初撃では長連撃が10%に届く決め手なので狙いに行く
+        if(r<.18)return 'normal';
+        if(r<.38)return 'sk0';
+        if(r<.62)return 'sk2';
+        if(r<.74)return 'sk3';
+        if(r<.74+P.feintChance)return 'feint';
+        return 'parryBait';
+      }
+      if(r<.30)return 'normal';
+      if(r<.52)return 'sk0';
+      if(r<.52+P.feintChance)return 'feint';
+      if(r<.74)return 'sk2';
+      if(r<.82)return 'sk3';
+      return 'parryBait';
+    }
+    if(gap<=potentialReach(sk0)){
+      if(r<.44)return 'sk0';
+      if(r<.44+P.feintChance)return 'feint';
+      return 'approachNormal';
+    }
+    return 'approach';
+  }
+  if(mode==='first'){
+    /* Aim for a >=10% strike: favour whichever of this weapon's skills
+       reach the threshold (heavy always does), keep normals as chip /
+       interrupts, and still feint so the heavy is not free to read. */
+    var reach={sk0:reachesFirstStrike(sk0),sk1:reachesFirstStrike(sk1),
+               sk2:reachesFirstStrike(sk2),sk3:true};
+    if(gap<=w.reach){
+      if(r<.34)return 'normal';
+      if(r<.52)return 'sk0';
+      if(r<.52+(reach.sk1?.06:.16))return 'sk1';
+      if(r<.80)return 'feint';
+      if(r<.86)return 'sk3';
+      return 'parryBait';
+    }
+    if(gap<=potentialReach(sk2)){
+      if(r<.32)return 'sk2';
+      if(r<.32+P.feintChance*1.3)return 'feint';
+      if(r<.72)return 'approachNormal';
+      if(r<.79)return 'sk3';
+      return reach.sk1?'sk1':'parryBait';
+    }
+    if(gap<=potentialReach(sk3)+60){
+      if(r<.36)return 'sk2';
+      if(r<.36+P.feintChance)return 'feint';
+      if(r<.42)return 'sk3';
+      return 'approach';
+    }
+    return 'approach';
+  }
+  if(gap<=w.reach){
+    if(r<.40)return 'normal';
+    if(r<.58)return 'sk0';
+    if(r<.70)return 'sk1';
+    if(r<.70+P.feintChance)return 'feint';
+    if(r<.88)return 'parryBait';
+    return 'stepBack';
+  }
+  if(gap<=potentialReach(sk2)){
+    if(r<.34)return 'sk2';
+    if(r<.50)return 'sk0';
+    if(r<.50+P.feintChance*1.3)return 'feint';
+    if(r<.72)return 'approachNormal';
+    if(r<.84)return 'sk3';
+    return 'parryBait';
+  }
+  if(gap<=potentialReach(sk3)+60){
+    if(r<.30)return 'sk2';
+    if(r<.30+P.feintChance)return 'feint';
+    if(r<.40+P.mistake)return 'sk0'; // weak AI sometimes whiffs from too far
+    if(r<.52)return 'sk3';
+    return 'approach';
+  }
+  if(r<P.mistake*.6)return 'sk2';
+  return 'approach';
+}
+function aiDo(f,opp,choice,P){
+  if(choice==='feint'){
+    var follow=Math.random()<.4?'stepBack':(Math.random()<.5?'parry':(dist()<=weaponOf(f).reach?'normal':'sk0'));
+    startAction(f,'feint',{follow:follow});
+  }else if(choice==='parryBait'){
+    if(!startAction(f,'parry'))f.ai.moveDir=-f.dir;
+  }else if(choice==='wait'){
+    // Hold spacing and let the parry-read / whiff punish do the work;
+    // close in when the masher is poking from beyond this weapon's reach.
+    var wg=dist(),wr=weaponOf(f).reach;
+    f.ai.moveDir=wg<wr+44?-f.dir:(wg>wr+90?f.dir:0); f.ai.think=.18;
+  }else if(choice==='stepBack'){
+    startAction(f,'step',{dir:-f.dir});
+  }else if(choice==='stepIn'){
+    // Step through the poke (brief invulnerability) to get inside its range.
+    if(!startAction(f,'step',{dir:f.dir}))f.ai.moveDir=f.dir;
+  }else if(choice==='approachNormal'||choice==='approach'){
+    f.ai.moveDir=f.dir; f.ai.think=.22;
+    if(choice==='approachNormal'&&dist()<=weaponOf(f).reach)startAction(f,'normal');
+  }else{
+    startAction(f,choice);
+  }
+  f.ai.attackCd=(choice==='approach'||choice==='approachNormal'||choice==='wait')
+    ? .3 : P.attackGap*(0.7+Math.random()*0.7)/P.aggression;
+  /* Against a masher, even the strong CPU stops rushing in: offence into
+     the mash gets interrupted, so space attacks out and let the parry
+     counter do the work. */
+  if(f.ai.oppNormalStreak>=3&&fightTime-f.ai.oppNormalT<=2.0)
+    f.ai.attackCd=Math.max(f.ai.attackCd,.55);
+}
+function updateAIFor(f,opp,P,dt){
+  var ai=f.ai,w=weaponOf(f);
+  ai.attackCd-=dt;
+
+  // --- slip out of a normal-attack chain the moment hitstun ends ---
+  if(ai.escapePending&&canAct(f)){
+    ai.escapePending=false; ai.reactKind=null; ai.reactTimer=-1;
+    var wallBehind=f.dir>0?f.x<ARENA_MIN+90:f.x>ARENA_MAX-90;
+    if(f.parryCd<=0&&(wallBehind||Math.random()<.3)){
+      startAction(f,'parry');
+    }else if(f.stepCd<=0){
+      startAction(f,'step',{dir:-f.dir});
+    }else if(f.parryCd<=0){
+      startAction(f,'parry');
+    }
+    ai.attackCd=0; ai.think=0; // counterattack right after slipping out
+  }
+  // --- read a spammed normal: after eating one, or seeing 3+ in a row,
+  //     parry the next one instead of walking into it ---
+  var spamRead=ai.oppNormalStreak>=3&&fightTime-ai.oppNormalT<=2.0;
+  if(opp.state==='attack'&&opp.spec&&!opp.spec.skill&&
+     attackPhase(opp)==='windup'&&
+     ((ai.consecNormal>=1&&fightTime-ai.lastNormalHitT<=1.4)||spamRead)&&
+     ai.reactedActionId!==opp.actionId){
+    ai.reactedActionId=opp.actionId;
+    var readChance=spamRead?Math.min(.92,P.spamParry+.25):P.spamParry;
+    if(Math.random()<readChance&&f.parryCd<=0&&dist()<=opp.spec.range+80){
+      var remainN=opp.spec.windup-opp.t;
+      ai.reactTimer=Math.max(.02,remainN-w.parryWin*.5);
+      ai.reactKind='parry';
+    }
+  }
+
+  // --- reactions to the opponent's skill (parry / step away / counter) ---
+  // A defender who was busy when the skill started may still react once
+  // free, but only against a first-strike threat; other modes keep the
+  // original reaction timing so their match length is unchanged.
+  if(opp.state==='attack'&&opp.spec&&opp.spec.skill&&!opp.spec.special&&
+     attackPhase(opp)==='windup'){
+    var remaining=opp.spec.windup-opp.t;
+    if(opp.actionId!==ai.seenActionId){
+      ai.seenActionId=opp.actionId;
+      ai.sawWhileFree=canAct(f);
+    }
+    if(canAct(f)&&ai.reactedActionId!==opp.actionId&&
+       (ai.sawWhileFree||(mode==='first'&&reachesFirstStrike(opp.spec)&&
+        remaining>P.react*.6))){
+      ai.reactedActionId=opp.actionId;
+      /* In first-strike mode a >=10% skill ends the duel, so defend it
+         much more eagerly (heavy skills most of all). */
+      var strikeThreat=reachesFirstStrike(opp.spec);
+      var parryChance=P.parryChance+(strikeThreat?(opp.spec.kind==='sk3'?.40:.50):0);
+      var stepChance=P.stepChance+(strikeThreat?.38:0);
+      var roll=Math.random();
+      if(f.weaponId==='dual'&&roll<parryChance*.55){
+        ai.reactTimer=Math.max(.02,remaining-.18);
+        ai.reactKind='counter';
+      }else if(roll<parryChance&&f.parryCd<=0){
+        ai.reactTimer=Math.max(.02,remaining-w.parryWin*.55+(Math.random()*2-1)*P.parryErr);
+        ai.reactKind='parry';
+      }else if(roll<parryChance+stepChance){
+        ai.reactTimer=Math.max(.02,remaining-.2);
+        ai.reactKind='stepBack';
+      }
+    }
+  }
+  // --- escape a long multi-hit once free between hits ---
+  if(canAct(f)&&opp.state==='attack'&&opp.spec&&opp.spec.hits>=8&&
+     attackPhase(opp)==='active'&&dist()<=opp.spec.range+36&&
+     ai.escapeCd<=0){
+    ai.escapeCd=.45;
+    if(Math.random()<.45){
+      if(Math.random()<.6&&f.stepCd<=0)startAction(f,'step',{dir:-f.dir});
+      else if(f.parryCd<=0)startAction(f,'parry');
+    }
+  }
+  if(ai.escapeCd>0)ai.escapeCd-=dt;
+  if(ai.reactTimer>0){
+    ai.reactTimer-=dt;
+    if(ai.reactTimer<=0&&canAct(f)){
+      if(ai.reactKind==='parry'&&opp.state!=='attack'){
+        ai.reactKind=null; // the attack it was reading is already over
+      }else{
+        if(ai.reactKind==='parry')startAction(f,'parry');
+        else if(ai.reactKind==='counter')startAction(f,'sk1');
+        else if(ai.reactKind==='stepBack')startAction(f,'step',{dir:-f.dir});
+        ai.reactKind=null;
+      }
+    }
+  }
+
+  // --- punish the opponent's recovery / stagger ---
+  if(isVulnerableWindow(opp)&&ai.punishForId!==opp.actionId+':'+opp.state){
+    ai.punishForId=opp.actionId+':'+opp.state;
+    var normalWhiff=opp.spec&&!opp.spec.skill&&attackPhase(opp)==='recovery';
+    var pChance=normalWhiff?Math.min(1,P.punishChance+.2):P.punishChance;
+    if(Math.random()<pChance&&dist()<380){
+      /* Against a masher, rushing the punish gets interrupted by the next
+         normal; even the strong CPU waits for the parry-read instead. */
+      var reactEff=ai.oppNormalStreak>=3?Math.max(P.react,.24):P.react;
+      ai.punishTimer=reactEff*(normalWhiff?.45:.8+Math.random()*0.5);
+    }
+  }
+  if(ai.punishTimer>0){
+    ai.punishTimer-=dt;
+    if(ai.punishTimer<=0&&canAct(f)){
+      var gap=dist();
+      var sk2=makeSpec(f,'sk2'),sk3=makeSpec(f,'sk3');
+      var heldVsSpam=false;
+      if(!isVulnerableWindow(opp)&&attackPhase(opp)!=='windup'){
+        ai.punishTimer=-1; // window already closed; do not swing late
+      }
+      else if(opp.state==='stagger'){
+        // Parry reward is capped by design: answer with normal / single skill.
+        // Prefer the single skill when its windup fits the stagger left.
+        var s0=makeSpec(f,'sk0');
+        var staggerLeft=(opp.hitDur||0)-opp.t;
+        var s2=makeSpec(f,'sk1');
+        if(mode==='first'&&ai.oppNormalStreak>=3&&reachesFirstStrike(s2)&&
+           gap<=potentialReach(s2)+60){
+          /* Against a masher in first-strike mode, dash in with the multi-hit
+             skill instead of chipping from outside normal range. */
+          startAction(f,'sk1');
+        }
+        else if(gap<=potentialReach(s0)&&staggerLeft>s0.windup+.02)startAction(f,'sk0');
+        else if(gap<=w.reach+26)startAction(f,'normal');
+        else startAction(f,'sk0');
+      }
+      else if(ai.oppNormalStreak>=3&&fightTime-ai.oppNormalT<=2.0){
+        /* Against a masher, do not punish the recovery at all: hold spacing
+           and parry-read the next normal, then counter the stagger. */
+        heldVsSpam=true;
+      }
+      else if(mode==='first'&&gap<=w.reach+20){
+        /* Whiff punish in first-strike mode: throw the heavy if the
+           opponent's recovery outlasts its windup, else the multi. */
+        var sk3spec=makeSpec(f,'sk3');
+        var recoveryLeft=opp.spec?attackTotal(opp)-opp.t:0;
+        if(recoveryLeft>sk3spec.windup+.04&&Math.random()<.45)startAction(f,'sk3');
+        else startAction(f,reachesFirstStrike(makeSpec(f,'sk1'))?'sk1':'sk0');
+      }
+      else if(gap<=w.reach+20&&(opp.spec&&!opp.spec.skill||ai.oppNormalStreak>=3))
+        startAction(f,Math.random()<.5?'normal':'sk0');
+      else if(gap<=w.reach)startAction(f,Math.random()<.5?'normal':'sk1');
+      else if(f.weaponId==='dual')startAction(f,'sk0');
+      else if(gap<=potentialReach(sk2))startAction(f,'sk2');
+      else if(gap<=potentialReach(sk3)+40)startAction(f,'sk3');
+      if(!heldVsSpam)ai.attackCd=Math.max(ai.attackCd,P.attackGap);
+    }
+  }
+
+  if(!canAct(f)){f.moveDir=0;return;}
+
+  // --- spacing + offence, matched to this weapon's reach ---
+  ai.think-=dt;
+  if(ai.think<=0){
+    ai.think=.14+Math.random()*.12;
+    var base=w.reach+(f.weaponId==='spear'?34:36);
+    if(Math.random()<.25)ai.prefRange=base-14+Math.random()*52;
+    var gap2=dist();
+    var aggro=(ai.oppNormalStreak>=3&&fightTime-ai.oppNormalT<=2.0)
+      ?Math.min(.4,P.aggression*.5):P.aggression;
+    if(ai.attackCd<=0&&Math.random()<aggro){
+      aiDo(f,opp,aiChooseAttack(f,opp,P),P);
+    }
+    if(canAct(f)){
+      if(gap2>ai.prefRange+34)ai.moveDir=f.dir;
+      else if(gap2<ai.prefRange-46)ai.moveDir=Math.random()<.7?-f.dir:0;
+      else ai.moveDir=Math.random()<.3?(Math.random()<.5?f.dir:-f.dir):0;
+      if(Math.random()<.04+P.feintChance*.25&&f.stepCd<=0){
+        startAction(f,'step',{dir:Math.random()<.55?f.dir:-f.dir});
+      }
+    }
+  }
+  f.moveDir=canAct(f)?ai.moveDir:0;
+}
+
+/* ---------- per-fighter update ---------- */
+function updateFighter(f,dt){
+  f.t+=dt;
+  if(f.stepCd>0)f.stepCd-=dt;
+  if(f.parryCd>0)f.parryCd-=dt;
+  if(f.invuln>0)f.invuln-=dt;
+  if(f.flash>0)f.flash-=dt;
+  var w=weaponOf(f);
+  var speed=238*w.move*(f.isPlayer&&!autoPlayer?1:DIFFS[difficulty].speed);
+  f.vx=0;
+
+  if(f.state==='idle'||f.state==='move'){
+    var d=(f.isPlayer&&!autoPlayer)?((input.right?1:0)-(input.left?1:0)):f.moveDir;
+    if(phase!=='fight')d=0;
+    f.state=d!==0?'move':'idle';
+    f.vx=d*speed;
+    if(d!==0)f.walkPhase+=dt*11;
+  }else if(f.state==='attack'){
+    var s=f.spec,ph=attackPhase(f);
+    if(ph==='active'){
+      f.vx=f.dir*s.dash;
+      /* System assist: once a long multi-hit connects, step in small increments
+         to hold the spacing against knockback, so later hits do not whiff
+         past a passive defender. The assist caps below step speed and
+         disengages while the defender steps/parries, so slipping out in
+         the free window still breaks the chain. */
+      if(s.hits>=8&&f.landed&&f.assistBroken){
+        f.vx=f.dir*30; // chain broken by an escape: momentum is lost
+      }else if(s.hits>=8&&f.landed){
+        var opp=oppOf(f);
+        if(opp.state==='step'||opp.state==='parry'||opp.state==='counter'){
+          f.assistBroken=true; // slipped out: no re-lock for this chain
+        }else{
+          var gapNow=Math.abs(opp.x-f.x);
+          if(gapNow<=s.range+36){
+            var desired=Math.max(52,Math.min(s.range-16,s.range*.72));
+            var assist=Math.max(0,Math.min(460,(gapNow-desired)*16));
+            f.vx=f.dir*assist;
+          }
+        }
+      }
+      if(s.skill&&!reduced)afterimages.push({x:f.x,dir:f.dir,color:s.color,t:0,
+        isPlayer:f.isPlayer,weaponId:f.weaponId,spec:s});
+      if(!f.swungSound){f.swungSound=true;sfx.swing(s.skill);}
+    }
+    if(f.t>=attackTotal(f)){
+      var missed=s.skill&&!f.landed;
+      f.state='idle';f.action=null;f.spec=null;f.t=0;f.swungSound=false;
+      if(!autoPlayer){
+        if(missed&&f.isPlayer)setStatus('<span class="warn">'+s.label+'を外した！大きな硬直…</span>');
+        else if(missed)setStatus('<b>CPUの'+s.label+'が空振り！</b>硬直を攻めるチャンス。');
+      }
+    }
+  }else if(f.state==='parry'){
+    // Success: short recovery so a normal / single-skill counter can start.
+    // Whiff: a little longer, but never long enough to guarantee a heavy skill.
+    var total=f.parryResolved?w.parryWin+.16
+      :w.parryWin+.24+(w.parryWhiffExtra||0);
+    if(f.t>=total){
+      f.state='idle';f.action=null;f.t=0;
+      f.parryCd=w.parryCooldown||Math.max(.8,.98-(w.parryWin-.14)*1.6); // no parry camping
+      /* Reading a spammed normal earns a quicker next parry, so the defender
+         can keep answering the mash; parrying skills keeps the full wait. */
+      if(f.parryResolved&&f.parryVsNormal)f.parryCd*=.5;
+      f.parryVsNormal=false;
+      if(f.bufferedAction){
+        var buf=f.bufferedAction; f.bufferedAction=null;
+        startAction(f,buf,{force:true});
+      }
+    }
+  }else if(f.state==='counter'){
+    // クロス・ブロック構え: 受け付けを過ぎたら短い硬直（空振りは反撃される）
+    if(f.t>=f.spec.active){
+      f.state='recover';f.action=null;f.spec=null;f.t=0;f.hitDur=.44;
+    }
+  }else if(f.state==='recover'){
+    if(f.t>=(f.hitDur||.38)){
+      f.state='idle';f.t=0;
+      if(f.bufferedAction&&phase==='fight'){
+        var rb=f.bufferedAction;f.bufferedAction=null;
+        startAction(f,rb,{force:true,dir:f.bufferedDir||(-f.dir)});
+      }
+    }
+  }else if(f.state==='step'){
+    f.vx=f.stepDir*w.stepSpeed;
+    if(f.t>=w.stepTime){f.state='idle';f.action=null;f.t=0;f.stepCd=w.stepCd;}
+  }else if(f.state==='feint'){
+    if(f.t>=.32){
+      var follow=f.ai.feintFollow||'stepBack';
+      f.state='idle';f.action=null;f.t=0;
+      if(phase==='fight'){
+        if(follow==='stepBack')startAction(f,'step',{dir:-f.dir,force:true});
+        else if(follow==='parry')startAction(f,'parry',{force:true});
+        else startAction(f,follow,{force:true});
+      }
+      if(!f.isPlayer&&!autoPlayer)setStatus('<span class="warn">フェイントだった！</span>');
+    }
+  }else if(f.state==='hit'||f.state==='stagger'){
+    f.vx=f.knock; f.knock*=Math.pow(.0018,dt); // fast decay
+    if(f.t>=(f.hitDur||.4)){
+      var wasHit=f.state==='hit';
+      f.state='idle';f.t=0;f.knock=0;
+      if(wasHit&&f.bufferedAction&&phase==='fight'){
+        var hb=f.bufferedAction;f.bufferedAction=null;
+        startAction(f,hb,{force:true,dir:f.bufferedDir||(-f.dir)});
+      }
+    }
+  }
+  f.x+=f.vx*dt;
+  f.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,f.x));
+}
+function separate(){
+  // The player always stays on the left, the CPU on the right:
+  // dashes and steps can push the opponent, never pass through them.
+  player.dir=1; cpu.dir=-1;
+  if(cpu.x-player.x>=MIN_GAP)return;
+  var push=(MIN_GAP-(cpu.x-player.x))/2;
+  player.x-=push; cpu.x+=push;
+  player.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,player.x));
+  cpu.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,cpu.x));
+  if(cpu.x-player.x<MIN_GAP){
+    if(player.x<=ARENA_MIN)cpu.x=Math.min(ARENA_MAX,player.x+MIN_GAP);
+    else player.x=Math.max(ARENA_MIN,cpu.x-MIN_GAP);
+  }
+}
+
+function update(dt){
+  globalT+=dt;
+  if(freezeT>0){
+    freezeT-=dt;
+    if(freezeT<=0)document.getElementById('awaken-overlay').hidden=true;
+    particles=particles.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p.t<p.life;});
+    updateHUD();
+    return; // 覚醒演出中は試合を止める
+  }
+  if(shake>0)shake=Math.max(0,shake-dt*26);
+  particles=particles.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p.t<p.life;});
+  floaters=floaters.filter(function(p){p.t+=dt;p.y-=44*dt;return p.t<.95;});
+  afterimages=afterimages.filter(function(a){a.t+=dt;return a.t<.22;});
+
+  if(phase==='count'){
+    countT-=dt;
+    var n=Math.ceil(countT);
+    if(n!==countShown&&n>=1){countShown=n;document.getElementById('count-num').textContent=n;sfx.beep(false);}
+    if(countT<=0){
+      phase='fight';fightTime=0;
+      document.getElementById('count-overlay').hidden=true;
+      sfx.beep(true);
+      setStatus('<b>デュエル開始！</b>'+MODES[mode].label+'。間合いを測って斬り込め。');
+      floater(W/2,GROUND-240,'開始！','#38e1ff',true);
+    }
+  }else if(phase==='fight'){
+    fightTime+=dt;
+    if(autoPlayer)updateAIFor(player,cpu,DIFFS.normal,dt);
+    if(!cpuFrozen)updateAIFor(cpu,player,DIFFS[difficulty],dt);
+  }else if(phase==='ended'){
+    endT+=dt;
+    if(endT>.95&&!autoPlayer&&document.getElementById('result-overlay').hidden)showResult();
+  }
+  updateFighter(player,dt);
+  updateFighter(cpu,dt);
+  separate();
+  if(phase==='fight')resolveHits();
+  updateHUD();
+}
+
+/* ---------- drawing ---------- */
+function drawBackground(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#16224a');g.addColorStop(.55,'#1d3268');g.addColorStop(1,'#0d1530');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  for(var i=0;i<46;i++){
+    var sx=(i*173)%W,sy=(i*97)%210+8;
+    ctx.globalAlpha=.25+.45*Math.abs(Math.sin(globalT*.7+i));
+    ctx.fillRect(sx,sy,2,2);
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(10,16,38,.75)';
+  island(96,150,120);island(700,120,150);island(560,196,84);
+  ctx.fillRect(398,36,44,190);
+  ctx.beginPath();ctx.moveTo(390,40);ctx.lineTo(420,4);ctx.lineTo(450,40);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(56,225,255,.5)';
+  ctx.fillRect(414,86,12,20);ctx.fillRect(414,140,12,20);
+  ctx.save();
+  ctx.strokeStyle='rgba(125,190,255,.34)';ctx.lineWidth=10;
+  ctx.beginPath();ctx.arc(W/2,GROUND-118,196,Math.PI*1.02,Math.PI*1.98);ctx.stroke();
+  ctx.strokeStyle='rgba(255,211,110,.4)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(W/2,GROUND-118,182,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+  ctx.restore();
+  [54,W-54].forEach(function(px){
+    ctx.fillStyle='#232f57';ctx.fillRect(px-16,GROUND-212,32,212);
+    ctx.fillStyle='#2e3d70';ctx.fillRect(px-22,GROUND-226,44,16);ctx.fillRect(px-22,GROUND-14,44,14);
+    var fl=.75+.25*Math.sin(globalT*7+px);
+    var fg=ctx.createRadialGradient(px,GROUND-240,2,px,GROUND-240,30*fl);
+    fg.addColorStop(0,'rgba(255,214,140,.95)');fg.addColorStop(1,'rgba(255,160,60,0)');
+    ctx.fillStyle=fg;ctx.beginPath();ctx.arc(px,GROUND-240,30*fl,0,Math.PI*2);ctx.fill();
+  });
+  var pg=ctx.createLinearGradient(0,GROUND,0,H);
+  pg.addColorStop(0,'#33437a');pg.addColorStop(1,'#141c3a');
+  ctx.fillStyle=pg;
+  ctx.beginPath();ctx.ellipse(W/2,GROUND+16,398,58,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(140,180,255,.4)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(W/2,GROUND+16,398,58,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(255,211,110,.28)';
+  ctx.beginPath();ctx.ellipse(W/2,GROUND+16,300,40,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(W/2,GROUND+16,120,17,0,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(10,16,38,.55)';ctx.lineWidth=2;
+  for(var k=-5;k<=5;k++){
+    ctx.beginPath();ctx.moveTo(W/2+k*36,GROUND-8);ctx.lineTo(W/2+k*76,GROUND+62);ctx.stroke();
+  }
+  [ARENA_MIN,ARENA_MAX].forEach(function(bx){
+    ctx.fillStyle='rgba(56,225,255,.65)';
+    ctx.beginPath();ctx.moveTo(bx,GROUND-6);ctx.lineTo(bx-6,GROUND+8);ctx.lineTo(bx+6,GROUND+8);ctx.closePath();ctx.fill();
+  });
+}
+function island(x,y,w){
+  ctx.beginPath();
+  ctx.moveTo(x-w/2,y);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w/4,y+22);ctx.lineTo(x,y+44);ctx.lineTo(x-w/4,y+22);
+  ctx.closePath();ctx.fill();
+  ctx.fillRect(x-4,y-26,8,26);
+}
+function limb(x1,y1,x2,y2,x3,y3,width,color){
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();
+}
+function weaponPose(f){
+  var bob=Math.sin(globalT*3.2+(f.isPlayer?0:2))*.05;
+  var w=weaponOf(f);
+  var idleAngle=(w.id==='spear'||w.id==='rapier')?-.12:-.55;
+  if(f.state==='idle'||f.state==='move')
+    return{angle:idleAngle+bob,handX:w.twoHand?14:20,handY:-104+bob*22,glow:0,arc:0};
+  if(f.state==='counter')return{angle:-1.15,handX:30,handY:-108,glow:.7,arc:0,parry:true};
+  if(f.state==='recover')return{angle:.7,handX:18,handY:-80,glow:0,arc:0};
+  if(f.state==='parry')return{angle:-Math.PI/2,handX:34,handY:-96,glow:.5,arc:0,parry:true};
+  if(f.state==='step')return{angle:-.2,handX:8,handY:-100,glow:0,arc:0};
+  if(f.state==='stagger')return{angle:.95,handX:12,handY:-78,glow:0,arc:0};
+  if(f.state==='hit')return{angle:.5,handX:4,handY:-92,glow:0,arc:0};
+  if(f.state==='feint'){
+    var p=f.t/.32;
+    return{angle:-2.25+Math.sin(globalT*26)*.06,handX:-6,handY:-128,glow:.45+.55*p,arc:0};
+  }
+  if(f.state==='attack'&&f.spec){
+    var s=f.spec,ph=attackPhase(f),m=s.motion;
+    if(ph==='windup'){
+      var wp=f.t/s.windup;
+      if(m==='thrust'||m==='stab')return{angle:Math.PI,handX:-16,handY:-102,glow:wp,arc:0};
+      if(m==='upward')return{angle:1.05,handX:10,handY:-76,glow:wp,arc:0};
+      if(m==='overhead'||m==='spin')return{angle:-2.55,handX:-10,handY:-136,glow:wp,arc:0};
+      return{angle:-2.3,handX:-8,handY:-132,glow:wp,arc:0};
+    }
+    if(ph==='active'){
+      var ap=Math.min(1,(f.t-s.windup)/s.active);
+      var swing=activeSwing(f); if(swing<0)swing=Math.floor(ap*s.hits);
+      var seg=s.hits>1?Math.min(1,((f.t-s.windup)%(s.active/s.hits))/(s.active/s.hits)):ap;
+      if(m==='thrust')return{angle:0,handX:40,handY:-104,glow:1,arc:0};
+      if(m==='stab'){
+        var ext=Math.sin(seg*Math.PI);
+        return{angle:-.06+ (swing%2? .14:-.14),handX:24+22*ext,handY:-104+(swing%2?7:-7),glow:1,arc:0};
+      }
+      if(m==='spin')return{angle:-2.2+ap*Math.PI*3.4,handX:24,handY:-106,glow:1,arc:1};
+      if(m==='overhead')return{angle:-2.55+3.5*seg,handX:28,handY:-108,glow:1,arc:1};
+      if(m==='upward')return{angle:1.05-2.8*ap,handX:26,handY:-100,glow:1,arc:1};
+      // slash: alternate direction on multi-hit
+      var ang=(swing%2===0)?(-1.85+2.75*seg):(0.95-2.75*seg);
+      return{angle:ang,handX:28,handY:-108,glow:1,arc:1};
+    }
+    return{angle:.85,handX:24,handY:-82,glow:.25,arc:0}; // recovery: weapon low, visibly open
+  }
+  return{angle:idleAngle,handX:20,handY:-104,glow:0,arc:0};
+}
+function drawWeaponShape(f,handX,handY,angle,ghost,glowColor,glow){
+  var w=weaponOf(f),len=w.blade;
+  var steel=ghost||'#e8eeff',dark=ghost||'#20264a',gold=ghost||'#c8a24a',wood=ghost||'#6b4a2f';
+  ctx.save();
+  ctx.translate(handX,handY);ctx.rotate(angle);
+  if(glow>0&&!ghost){
+    ctx.save();
+    ctx.shadowColor=glowColor;ctx.shadowBlur=26*glow;
+    ctx.strokeStyle=glowColor;ctx.globalAlpha=.5+.5*glow;ctx.lineWidth=9;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len,0);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.lineCap='round';ctx.lineJoin='round';
+  if(w.id==='sword'||w.id==='greatsword'||w.id==='dual'||w.id==='divine'){
+    var half=w.id==='greatsword'?7:3.5;
+    ctx.fillStyle=steel;
+    ctx.beginPath();ctx.moveTo(4,-half);ctx.lineTo(len-12,-half);ctx.lineTo(len,0);
+    ctx.lineTo(len-12,half);ctx.lineTo(4,half);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(90,110,170,.8)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(len-14,0);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=4.5;
+    ctx.beginPath();ctx.moveTo(2,-half-6);ctx.lineTo(2,half+6);ctx.stroke();
+    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-14,0);ctx.stroke();
+  }else if(w.id==='rapier'){
+    ctx.strokeStyle=steel;ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(len,0);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(4,0,9,-1.2,1.2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(4,-9);ctx.quadraticCurveTo(14,0,4,9);ctx.stroke();
+    ctx.strokeStyle=dark;ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-12,0);ctx.stroke();
+  }else if(w.id==='curved'){
+    ctx.strokeStyle=steel;ctx.lineWidth=6.5;
+    ctx.beginPath();ctx.moveTo(4,2);ctx.quadraticCurveTo(len*.55,-13,len,-3);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(2,-7);ctx.lineTo(2,8);ctx.stroke();
+    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-13,2);ctx.stroke();
+  }else if(w.id==='dagger'){
+    ctx.fillStyle=steel;
+    ctx.beginPath();ctx.moveTo(3,-5);ctx.lineTo(len-9,-3.5);ctx.lineTo(len,0);
+    ctx.lineTo(len-9,3.5);ctx.lineTo(3,5);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(1,-8);ctx.lineTo(1,8);ctx.stroke();
+    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-11,0);ctx.stroke();
+  }else if(w.id==='mace'){
+    ctx.strokeStyle=wood;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(len-12,0);ctx.stroke();
+    ctx.fillStyle=ghost||'#9aa7c9';
+    ctx.beginPath();ctx.arc(len-8,0,13,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=ghost||'#c8d2ee';ctx.lineWidth=3.4;
+    for(var i=0;i<6;i++){
+      var a=i*Math.PI/3;
+      ctx.beginPath();
+      ctx.moveTo(len-8+Math.cos(a)*11,Math.sin(a)*11);
+      ctx.lineTo(len-8+Math.cos(a)*18,Math.sin(a)*18);
+      ctx.stroke();
+    }
+  }else if(w.id==='katana'){
+    ctx.strokeStyle=steel;ctx.lineWidth=4.6;
+    ctx.beginPath();ctx.moveTo(5,1);ctx.quadraticCurveTo(len*.55,-6,len,-1);ctx.stroke();
+    ctx.fillStyle=gold;
+    ctx.beginPath();ctx.ellipse(2,0,3.4,8,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-17,1);ctx.stroke();
+  }else if(w.id==='axe'){
+    ctx.strokeStyle=wood;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(len-2,0);ctx.stroke();
+    ctx.fillStyle=steel;
+    ctx.beginPath();
+    ctx.moveTo(len-26,-4);
+    ctx.quadraticCurveTo(len-4,-30,len+4,-16);
+    ctx.quadraticCurveTo(len-8,-2,len+4,14);
+    ctx.quadraticCurveTo(len-6,26,len-26,5);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(len-24,-3);ctx.lineTo(len-24,4);ctx.stroke();
+  }else if(w.id==='spear'){
+    ctx.strokeStyle=wood;ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(len-20,0);ctx.stroke();
+    ctx.fillStyle=steel;
+    ctx.beginPath();ctx.moveTo(len-22,-6);ctx.quadraticCurveTo(len-6,-4,len,0);
+    ctx.quadraticCurveTo(len-6,4,len-22,6);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.moveTo(len-24,-7);ctx.lineTo(len-24,7);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawFighter(f,ghost){
+  var accent=f.isPlayer?'#38e1ff':'#ff5d73';
+  var cloth=f.isPlayer?'#16283f':'#33182b';
+  var cloth2=f.isPlayer?'#1f3a5c':'#47203a';
+  var w=weaponOf(f);
+  if(ghost)accent=ghost;
+  ctx.save();
+  ctx.translate(f.x,GROUND);
+  if(!ghost){
+    ctx.fillStyle='rgba(0,0,0,.4)';
+    ctx.beginPath();ctx.ellipse(0,8,42,9,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.scale(f.dir,1);
+  if(ghost)ctx.globalAlpha=.28;
+  if(f.flash>0&&!ghost)ctx.globalAlpha=.55+.45*Math.sin(globalT*60);
+
+  var down=f.state==='down';
+  var crouch=0,lean=0;
+  if(f.state==='attack'&&attackPhase(f)==='windup')crouch=9;
+  if(f.state==='attack'&&attackPhase(f)==='active')lean=13;
+  if(f.state==='attack'&&attackPhase(f)==='recovery')lean=6;
+  if(f.state==='stagger')lean=-13;
+  if(f.state==='hit')lean=-10;
+  if(f.state==='step')lean=f.stepDir===f.dir?12:-10;
+  var bob=(f.state==='idle')?Math.sin(globalT*3.2+(f.isPlayer?0:2))*2.4:0;
+  var hipY=-74+crouch+bob,shY=-120+crouch+bob,shX=lean;
+
+  if(down){
+    ctx.fillStyle=cloth;
+    ctx.beginPath();ctx.ellipse(-6,-12,58,15,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=cloth2;ctx.beginPath();ctx.arc(52,-16,13,0,Math.PI*2);ctx.fill();
+    drawWeaponShape(f,26,-8,.06,ghost,accent,0);
+    ctx.restore();return;
+  }
+
+  var footF={x:26,y:0},footB={x:-28,y:0},kneeF={x:16,y:-38},kneeB={x:-14,y:-38};
+  if(f.state==='move'){
+    var sw=Math.sin(f.walkPhase);
+    footF={x:22+sw*20,y:-Math.max(0,Math.cos(f.walkPhase))*10};
+    footB={x:-22-sw*20,y:-Math.max(0,-Math.cos(f.walkPhase))*10};
+    kneeF={x:12+sw*10,y:-40};kneeB={x:-12-sw*10,y:-40};
+  }else if(f.state==='step'||(f.state==='attack'&&attackPhase(f)==='active')){
+    footF={x:34,y:-6};footB={x:-40,y:-14};kneeF={x:20,y:-36};kneeB={x:-22,y:-34};
+  }else if(f.state==='stagger'||f.state==='hit'){
+    footF={x:14,y:0};footB={x:-36,y:0};
+  }else if(f.state==='win'){
+    footF={x:20,y:0};footB={x:-20,y:0};
+  }
+  limb(2,hipY,kneeF.x,kneeF.y,footF.x,footF.y,11,ghost?accent:cloth);
+  limb(-2,hipY,kneeB.x,kneeB.y,footB.x,footB.y,11,ghost?accent:cloth);
+  ctx.fillStyle=ghost?accent:'#0c1226';
+  ctx.fillRect(footF.x-4,footF.y-5,17,6);ctx.fillRect(footB.x-4,footB.y-5,17,6);
+
+  var flutter=Math.sin(globalT*5+(f.isPlayer?0:3))*5;
+  ctx.fillStyle=ghost?accent:cloth2;
+  ctx.beginPath();
+  ctx.moveTo(shX-8,shY+4);
+  ctx.quadraticCurveTo(-40-lean,shY+44,-52+flutter,-16);
+  ctx.quadraticCurveTo(-26,-26,-4,hipY+8);
+  ctx.closePath();ctx.fill();
+
+  ctx.fillStyle=ghost?accent:cloth;
+  ctx.beginPath();
+  ctx.moveTo(shX-13,shY);ctx.lineTo(shX+14,shY+2);ctx.lineTo(10,hipY+6);ctx.lineTo(-11,hipY+6);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle=accent;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(shX-11,shY+8);ctx.lineTo(9,hipY-2);ctx.stroke();
+  ctx.fillStyle=accent;ctx.fillRect(-11,hipY-2,22,5);
+
+  var headX=shX+5,headY=shY-17;
+  ctx.fillStyle=ghost?accent:cloth2;
+  ctx.beginPath();ctx.arc(headX,headY,14,0,Math.PI*2);ctx.fill();
+  if(f.isPlayer){
+    ctx.beginPath();
+    ctx.moveTo(headX-13,headY-6);ctx.quadraticCurveTo(headX-4,headY-26,headX+13,headY-10);
+    ctx.quadraticCurveTo(headX,headY-15,headX-13,headY-6);ctx.fill();
+    ctx.strokeStyle=accent;ctx.lineWidth=6;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(headX-8,headY+12);
+    ctx.quadraticCurveTo(-34,headY+22+flutter,-48,headY+40+flutter);ctx.stroke();
+  }else{
+    ctx.strokeStyle=ghost?accent:'#8b93b8';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(headX-9,headY-10);ctx.quadraticCurveTo(headX-24,headY-22,headX-26,headY-36);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(headX+9,headY-10);ctx.quadraticCurveTo(headX+22,headY-24,headX+20,headY-38);ctx.stroke();
+  }
+  ctx.fillStyle=ghost?'#fff':accent;
+  ctx.fillRect(headX+4,headY-2,8,3);
+
+  var pose=f.state==='win'?{angle:-Math.PI/2,handX:16,handY:-150,glow:.6,arc:0}:weaponPose(f);
+  var handX=pose.handX+lean*.6,handY=pose.handY+crouch+bob;
+  // back arm: two-handed weapons grip the haft with both hands
+  if(w.twoHand&&f.state!=='stagger'&&f.state!=='hit'){
+    var gripX=handX-Math.cos(pose.angle)*20,gripY=handY-Math.sin(pose.angle)*20;
+    limb(shX-4,shY+8,(shX+gripX)/2-4,(shY+gripY)/2+14,gripX,gripY,9,ghost?accent:cloth2);
+  }else{
+    limb(shX-4,shY+8,-16,-92,-8,-70,9,ghost?accent:cloth2);
+  }
+  limb(shX+6,shY+8,(shX+handX)/2+4,(shY+handY)/2+12,handX,handY,9,ghost?accent:cloth2);
+
+  var skillColor=f.state==='attack'&&f.spec&&f.spec.skill?f.spec.color:
+    (f.state==='feint'?'#38e1ff':accent);
+  if(pose.arc&&!ghost){
+    ctx.save();
+    ctx.strokeStyle=skillColor;ctx.globalAlpha=.32;ctx.lineWidth=17;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(handX,handY,w.blade*.92,pose.angle-.85,pose.angle+.1);ctx.stroke();
+    ctx.restore();
+  }
+  if(w.dual){
+    // 二本目の剣（左手）: 攻撃中は右手と逆位相、構えでは交差させる
+    var backAngle=f.state==='counter'?-2.0:
+      (f.state==='attack'?pose.angle+Math.PI*.92:-2.35);
+    var backX=f.state==='counter'?26:-14,backY=f.state==='counter'?-100:-88;
+    limb(shX-4,shY+8,(shX+backX)/2-6,(shY+backY)/2+12,backX,backY,9,ghost?accent:cloth2);
+    drawWeaponShape(f,backX,backY,backAngle,ghost,skillColor,pose.glow*.8);
+  }
+  if(w.shield){
+    // 大盾（左腕）: パリィ・突進では前へ出す
+    var shieldX=(f.state==='parry'||(f.state==='attack'&&f.spec&&f.spec.kind==='sk2'))?42:30;
+    var shieldY=-102+crouch+bob;
+    ctx.save();
+    ctx.translate(shieldX,shieldY);ctx.rotate(-.08);
+    ctx.fillStyle=ghost?accent:'#d8deee';
+    ctx.strokeStyle=ghost?accent:'#c8a24a';ctx.lineWidth=3.4;
+    ctx.beginPath();
+    ctx.moveTo(-13,-30);ctx.lineTo(13,-30);ctx.lineTo(15,6);
+    ctx.quadraticCurveTo(13,26,0,36);
+    ctx.quadraticCurveTo(-13,26,-15,6);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=ghost?accent:'#8b93b8';
+    ctx.beginPath();ctx.arc(0,-2,6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=ghost?accent:'rgba(120,130,170,.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,-28);ctx.lineTo(0,30);ctx.stroke();
+    ctx.restore();
+  }
+  drawWeaponShape(f,handX,handY,pose.angle,ghost,skillColor,pose.glow);
+  if(pose.glow>0&&!ghost&&(attackPhase(f)==='windup'||f.state==='feint')){
+    var tipX=handX+Math.cos(pose.angle)*w.blade,tipY=handY+Math.sin(pose.angle)*w.blade;
+    ctx.fillStyle=skillColor;
+    for(var i=0;i<7;i++){
+      var a=globalT*9+i*2.4,r=26+14*Math.sin(globalT*13+i);
+      ctx.globalAlpha=.8;
+      ctx.beginPath();ctx.arc(tipX+Math.cos(a)*r*.6,tipY+Math.sin(a)*r*.6,2.2,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  if(pose.parry&&f.t<=weaponOf(f).parryWin&&!ghost){
+    ctx.save();ctx.strokeStyle='rgba(255,226,122,.85)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(38,-100,44,-1.15,1.15);ctx.stroke();ctx.restore();
+  }
+  if(f.state==='stagger'&&!ghost){
+    ctx.fillStyle='#ffe27a';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+    for(var s2=0;s2<3;s2++){
+      var sa=globalT*6+s2*2.1;
+      ctx.fillText('✦',headX+Math.cos(sa)*20,headY-24+Math.sin(sa)*6);
+    }
+  }
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  drawBackground();
+  afterimages.forEach(function(a){
+    var fake=makeFighter(a.isPlayer?'player':'cpu',a.weaponId);
+    fake.x=a.x;fake.dir=a.dir;fake.state='attack';fake.action=a.spec.kind;fake.spec=a.spec;
+    fake.t=a.spec.windup+a.spec.active/2;
+    drawFighter(fake,a.color);
+  });
+  drawFighter(player);
+  if(phase==='ready'&&cpu.weaponId==='divine'){
+    var masked=makeFighter('cpu','sword'); // 開始前は大盾の姿を見せない
+    masked.x=cpu.x;masked.dir=cpu.dir;
+    drawFighter(masked);
+  }else{
+    drawFighter(cpu);
+  }
+  particles.forEach(function(p){
+    ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  floaters.forEach(function(p){
+    ctx.globalAlpha=1-p.t/.95;
+    ctx.font='900 '+(p.big?30:21)+'px "Hiragino Kaku Gothic ProN",sans-serif';
+    ctx.textAlign='center';
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(6,10,24,.85)';
+    ctx.strokeText(p.text,p.x,p.y);ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y);
+  });
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+/* ---------- game flow ---------- */
+function resetFighters(){
+  player=makeFighter('player',playerWeaponId);
+  cpu=makeFighter('cpu',cpuWeaponId);
+  particles=[];floaters=[];afterimages=[];fightTime=0;result=null;resultReason=null;shake=0;
+  matchStats=freshStats();
+  playerParryThisMatch=0;freezeT=0;divineJustUnlocked=false;
+  document.getElementById('awaken-overlay').hidden=true;
+  input.left=input.right=false;
+  document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+}
+function startDuel(){
+  audio(); // unlock audio on the user's tap
+  resetFighters();
+  document.getElementById('setup-panel').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=false;
+  document.getElementById('count-sub').textContent=
+    WEAPON_BY_ID[playerWeaponId].name+' vs '+WEAPON_BY_ID[cpuWeaponId].name+'・'+MODES[mode].label;
+  phase='count';countT=3.0;countShown=0;
+  document.getElementById('count-num').textContent='3';
+  setStatus('カウントダウン中…構えて。');
+  renderSetup();updateHUD();
+  var hp=document.getElementById('hp-panel');
+  if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+}
+function toReady(rerollCpu){
+  phase='ready';
+  if(rerollCpu)rollCpuWeapon();
+  resetFighters();
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  document.getElementById('start-overlay').hidden=false;
+  renderSetup();
+  setStatus('武器と決着モードを選んで「開始する（Enter）」を押してね。CPUの武器は'+cpuDisplayName()+'。');
+  updateHUD();
+}
+function setDifficulty(d,announce){
+  difficulty=d;
+  if(phase==='ready'&&announce!==false){
+    // 強いに切り替えたら神聖剣CPU抽選、強い以外では神聖剣を出さない
+    if(d==='strong')rollCpuWeapon();
+    else if(cpuWeaponId==='divine')rollCpuWeapon();
+  }
+  document.querySelectorAll('[data-diff]').forEach(function(b){
+    b.setAttribute('aria-pressed',b.getAttribute('data-diff')===d?'true':'false');
+  });
+  if(announce!==false){
+    setStatus('CPUの強さ：<b>'+DIFFS[d].label+'</b>'+(phase==='fight'?'（すぐ反映）':''));
+  }
+  renderSetup();
+}
+document.querySelectorAll('[data-diff]').forEach(function(b){
+  b.addEventListener('click',function(){setDifficulty(b.getAttribute('data-diff'));});
+});
+document.querySelectorAll('[data-mode]').forEach(function(b){
+  b.addEventListener('click',function(){setMode(b.getAttribute('data-mode'));});
+});
+document.getElementById('start-btn').addEventListener('click',startDuel);
+document.getElementById('rematch-btn').addEventListener('click',startDuel); // same weapon/mode/difficulty/CPU weapon
+document.getElementById('restart-btn').addEventListener('click',function(){
+  if(phase==='ready')startDuel();else toReady(true);
+});
+document.getElementById('result-setup-btn').addEventListener('click',function(){
+  toReady(true);
+  var sel=document.querySelector('[data-weapon="'+playerWeaponId+'"]');
+  if(sel)sel.focus();
+});
+document.getElementById('mute-btn').addEventListener('click',function(){
+  muted=!muted;
+  this.textContent=muted?'音：オフ':'音：オン';
+  this.setAttribute('aria-pressed',muted?'true':'false');
+  if(!muted)audio();
+});
+
+/* ---------- input: keyboard + touch (no stuck inputs) ---------- */
+var KEYMAP={KeyJ:'normal',KeyK:'parry',KeyL:'step',
+            KeyU:'sk0',KeyI:'sk1',KeyO:'sk2',KeyP:'sk3',
+            Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
+function clearInputs(){
+  input.left=input.right=false;
+  document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+}
+window.addEventListener('keydown',function(e){
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){input.left=true;e.preventDefault();}
+  else if(e.code==='ArrowRight'||e.code==='KeyD'){input.right=true;e.preventDefault();}
+  else if(KEYMAP[e.code]&&!e.repeat){playerAction(KEYMAP[e.code]);}
+  else if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    // Retry shortcut: same weapons / mode / difficulty, from the countdown.
+    // Only during a fight or after it ends; the countdown phase that follows
+    // ignores further R presses, and key-repeat (long press) is ignored too,
+    // so holding or mashing R cannot restart over and over.
+    if(phase==='fight'||phase==='ended'){e.preventDefault();startDuel();}
+  }
+  else if(e.code==='Enter'&&phase==='ready'){
+    // Start shortcut (ready phase only). preventDefault stops the focused
+    // button (weapon/mode/etc.) from also receiving a click, so Enter only
+    // starts the duel instead of selecting and starting at once.
+    e.preventDefault();startDuel();
+  }
+});
+window.addEventListener('keyup',function(e){
+  if(e.code==='ArrowLeft'||e.code==='KeyA')input.left=false;
+  if(e.code==='ArrowRight'||e.code==='KeyD')input.right=false;
+});
+window.addEventListener('blur',clearInputs);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden)clearInputs();
+});
+function bindHold(id,prop){
+  var el=document.getElementById(id);
+  function on(e){e.preventDefault();input[prop]=true;el.classList.add('held');
+    try{el.setPointerCapture(e.pointerId);}catch(err){}}
+  function off(){input[prop]=false;el.classList.remove('held');}
+  el.addEventListener('pointerdown',on);
+  el.addEventListener('pointerup',off);
+  el.addEventListener('pointercancel',off);
+  el.addEventListener('lostpointercapture',off);
+  el.addEventListener('contextmenu',function(e){e.preventDefault();});
+}
+function bindAction(id,kind){
+  var el=document.getElementById(id);
+  el.addEventListener('pointerdown',function(e){
+    e.preventDefault();el.classList.add('held');playerAction(kind);
+  });
+  ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(function(ev){
+    el.addEventListener(ev,function(){el.classList.remove('held');});
+  });
+  el.addEventListener('contextmenu',function(e){e.preventDefault();});
+  el.addEventListener('click',function(e){if(e.detail===0)playerAction(kind);});
+}
+bindHold('btn-left','left');bindHold('btn-right','right');
+bindAction('btn-normal','normal');bindAction('btn-parry','parry');bindAction('btn-step','step');
+bindAction('btn-sk1','sk0');bindAction('btn-sk2','sk1');
+bindAction('btn-sk3','sk2');bindAction('btn-sk4','sk3');
+
+/* ---------- main loop (clamped dt) ---------- */
+var lastTs=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!lastTs)lastTs=ts;
+  var dt=Math.min(.033,(ts-lastTs)/1000);lastTs=ts;
+  if(dt>0)update(dt);
+  draw();
+}
+setDifficulty('normal',false);
+renderSetup();
+updateHUD();
+requestAnimationFrame(frame);
+
+/* ---------- debug / verification hook (not shown in the UI) ---------- */
+function snapshot(){
+  return {phase:phase,difficulty:difficulty,mode:mode,fightTime:fightTime,result:result,
+    resultReason:resultReason,stats:matchStats,
+    unlocks:{dual:unlocks.dual,divine:unlocks.divine,newDual:unlocks.newDual,
+      newDivine:unlocks.newDivine,matches:unlocks.matches,
+      strongSinceDivine:unlocks.strongSinceDivine},
+    playerParryThisMatch:playerParryThisMatch,
+    visibleWeapons:visibleWeapons().map(function(w){return w.id;}),
+    cpuDisplayName:cpuDisplayName(),
+    playerWeapon:playerWeaponId,cpuWeapon:cpuWeaponId,
+    player:{x:player.x,hp:player.hp,state:player.state,action:player.action,
+      label:player.spec?player.spec.label:null,parryCd:player.parryCd,stepCd:player.stepCd,
+      attackDamageDealt:player.attackDamageDealt,firstStrike:player.firstStrike},
+    cpu:{x:cpu.x,hp:cpu.hp,state:cpu.state,action:cpu.action,
+      label:cpu.spec?cpu.spec.label:null,parryCd:cpu.parryCd,stepCd:cpu.stepCd,
+      attackDamageDealt:cpu.attackDamageDealt,firstStrike:cpu.firstStrike}};
+}
+function restoreReady(){
+  autoPlayer=false;cpuFrozen=false;muted=false;
+  phase='ready';resetFighters();
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  document.getElementById('start-overlay').hidden=false;
+  renderSetup();updateHUD();draw();
+}
+window.__duel={
+  state:snapshot,
+  weapons:WEAPONS.map(function(w){return{id:w.id,name:w.name,reach:w.reach,
+    normalDmg:w.normal.dmg,
+    skills:w.skills.map(function(s,i){return{name:s.name,hits:s.hits,dmg:s.dmg,
+      total:s.dmg*s.hits,firstTotal:Math.round(s.dmg*FIRST_DMG_MULT['sk'+i]*(w.firstAdjust||1))*s.hits};})};}),
+  firstStrikeThreshold:FIRST_STRIKE_THRESHOLD,hpMax:HP_MAX,
+  setUnlocks:function(u){
+    unlocks={dual:!!u.dual,divine:!!u.divine,newDual:!!u.newDual,
+      newDivine:!!u.newDivine,matches:u.matches||0,
+      strongSinceDivine:u.strongSinceDivine||0};
+    saveUnlocks();renderSetup();
+  },
+  reloadUnlocks:function(){loadUnlocks();renderSetup();return snapshot();},
+  rollCpu:function(){rollCpuWeapon();return cpuWeaponId;},
+  realMatch:function(pw,cw,fightMode,gap){
+    // cpuFrozen/autoPlayer を立てない実試合相当（解放判定の検証用）
+    playerWeaponId=pw;cpuWeaponId=cw;mode=fightMode||'half';
+    muted=true;autoPlayer=false;cpuFrozen=false;
+    resetFighters();phase='fight';fightTime=0;
+    var g=gap||100;player.x=420-g/2;cpu.x=420+g/2;
+    document.getElementById('setup-panel').hidden=true;
+    document.getElementById('start-overlay').hidden=true;
+    renderSetup();updateHUD();
+    return snapshot();
+  },
+  start:startDuel,rematch:startDuel,toReady:function(){toReady(true);},
+  setDifficulty:setDifficulty,setMode:setMode,
+  setWeapon:function(id){setPlayerWeapon(id);},
+  setCpuWeapon:function(id){cpuWeaponId=id;if(phase==='ready')cpu=makeFighter('cpu',id);renderSetup();},
+  act:function(kind){playerAction(kind);},
+  cpuAct:function(kind,opts){return startAction(cpu,kind,opts||{});},
+  place:function(px,cx){player.x=px;cpu.x=cx;},
+  setHp:function(ph,ch){player.hp=ph;cpu.hp=ch;updateHUD();},
+  tick:function(dt){update(dt);draw();},
+  input:input,
+  setupFight:function(pw,cw,fightMode,gap){
+    playerWeaponId=pw;cpuWeaponId=cw;mode=fightMode||'half';
+    muted=true;autoPlayer=false;cpuFrozen=true;
+    resetFighters();phase='fight';fightTime=0;
+    var g=gap||100;player.x=420-g/2;cpu.x=420+g/2;
+    document.getElementById('setup-panel').hidden=true;
+    document.getElementById('start-overlay').hidden=true;
+    renderSetup();updateHUD();
+    return snapshot();
+  },
+  restore:function(){restoreReady();},
+  /* AI-vs-AI balance simulation; restores the ready screen afterwards. */
+  simulate:function(pw,cw,simMode,seconds){
+    var keep={pw:playerWeaponId,cw:cpuWeaponId,mode:mode,diff:difficulty};
+    playerWeaponId=pw;cpuWeaponId=cw;mode=simMode;
+    muted=true;autoPlayer=true;cpuFrozen=false;
+    resetFighters();phase='fight';fightTime=0;
+    document.getElementById('setup-panel').hidden=true;
+    document.getElementById('start-overlay').hidden=true;
+    var limit=seconds||120,steps=Math.ceil(limit*60);
+    for(var i=0;i<steps&&phase==='fight';i++)update(1/60);
+    var out={playerWeapon:pw,cpuWeapon:cw,mode:simMode,result:result||'timeout',
+      reason:resultReason?{player:resultReason.player,cpu:resultReason.cpu}:null,
+      stats:{parrySuccess:matchStats.parrySuccess,
+        parryInstantDecisions:matchStats.parryInstantDecisions,
+        skillStarted:matchStats.skillStarted,skillLanded:matchStats.skillLanded,
+        strikeSkillStarted:matchStats.strikeSkillStarted,
+        strikeSkillLanded:matchStats.strikeSkillLanded,
+        strikeDecisions:matchStats.strikeDecisions},
+      time:Math.round(fightTime*10)/10,playerHp:player.hp,cpuHp:cpu.hp};
+    playerWeaponId=keep.pw;cpuWeaponId=keep.cw;mode=keep.mode;difficulty=keep.diff;
+    restoreReady();
+    return out;
+  },
+  /* Parry-success counter measurement: defender parries an incoming normal at
+     close range, buffers the counter immediately, attacker steps away the
+     frame the stagger ends. Reports whether the counter connected and damage. */
+  parryTest:function(defWeapon,atkWeapon,counterKind,testMode){
+    var keep={pw:playerWeaponId,cw:cpuWeaponId,mode:mode};
+    playerWeaponId=defWeapon;cpuWeaponId=atkWeapon;mode=testMode||'half';
+    muted=true;autoPlayer=false;cpuFrozen=true;
+    resetFighters();phase='fight';fightTime=0;
+    var gap=Math.min(weaponOf(cpu).reach,120)-8;
+    player.x=420-gap/2;cpu.x=420+gap/2;
+    startAction(cpu,'normal',{force:true});
+    cpu.t=cpu.spec.windup; // active frame
+    startAction(player,'parry',{force:true});
+    player.bufferedAction=counterKind;
+    var hpBefore=cpu.hp,staggerSeen=0,responded=false,responseMode=null;
+    var counterSpec=makeSpec(player,counterKind);
+    var counterActiveAt=.16+counterSpec.windup; // defender recovery + windup
+    for(var i=0;i<240;i++){
+      var elapsed=i/60;
+      if(cpu.state==='stagger')staggerSeen=Math.max(staggerSeen,cpu.hitDur);
+      if(!responded&&staggerSeen>0&&cpu.state!=='stagger'&&canAct(cpu)){
+        if(counterKind==='normal'||counterKind==='sk0'){
+          startAction(cpu,'step',{dir:-cpu.dir,force:true});responded=true;
+        }else{
+          // best response: step out of short multi-hits, parry long chases
+          if(!responseMode){
+            responseMode=(counterSpec.range+counterSpec.dash*counterSpec.active<dist()+118)
+              ?'step':'parry';
+          }
+          if(responseMode==='step'){
+            startAction(cpu,'step',{dir:-cpu.dir,force:true});responded=true;
+          }else if(player.state==='attack'&&player.t>=player.spec.windup-.06&&
+                   dist()<=player.spec.range+48){
+            startAction(cpu,'parry',{force:true});responded=true;
+          }
+        }
+      }
+      update(1/60);
+      if(phase!=='fight')break;
+    }
+    var out={defWeapon:defWeapon,atkWeapon:atkWeapon,counter:counterKind,mode:mode,
+      stagger:Math.round(staggerSeen*100)/100,
+      damage:hpBefore-cpu.hp,damagePct:Math.round((hpBefore-cpu.hp)/HP_MAX*1000)/10,
+      result:result,phase:phase};
+    playerWeaponId=keep.pw;cpuWeaponId=keep.cw;mode=keep.mode;
+    restoreReady();
+    return out;
+  },
+  /* Parry-whiff punish measurement: defender parries into empty air while the
+     attacker immediately starts the punish; defender steps when free. */
+  parryWhiffTest:function(defWeapon,atkWeapon,punishKind){
+    var keep={pw:playerWeaponId,cw:cpuWeaponId,mode:mode};
+    playerWeaponId=defWeapon;cpuWeaponId=atkWeapon;mode='half';
+    muted=true;autoPlayer=false;cpuFrozen=true;
+    resetFighters();phase='fight';fightTime=0;
+    var gap=Math.min(weaponOf(cpu).reach,120)-8;
+    player.x=420-gap/2;cpu.x=420+gap/2;
+    startAction(player,'parry',{force:true});
+    var hpBefore=player.hp,responded=false,started=false;
+    var punishSpec=makeSpec(cpu,punishKind);
+    var punishActiveAt=.28+punishSpec.windup; // reaction delay + windup
+    for(var i=0;i<300;i++){
+      var elapsed=i/60;
+      if(!started&&elapsed>=.28){startAction(cpu,punishKind,{force:true});started=true;}
+      if(!responded&&player.state!=='parry'&&canAct(player)){
+        if(punishKind==='normal'||punishKind==='sk0'){
+          if(started){startAction(player,'step',{dir:-player.dir,force:true});responded=true;}
+        }else if(cpu.state==='attack'&&cpu.t>=cpu.spec.windup-.06&&
+                 dist()<=cpu.spec.range+48){
+          startAction(player,'parry',{force:true});responded=true;
+        }
+      }
+      update(1/60);
+      if(phase!=='fight')break;
+    }
+    var out={defWeapon:defWeapon,atkWeapon:atkWeapon,punish:punishKind,
+      damage:hpBefore-player.hp,damagePct:Math.round((hpBefore-player.hp)/HP_MAX*1000)/10};
+    playerWeaponId=keep.pw;cpuWeaponId=keep.cw;mode=keep.mode;
+    restoreReady();
+    return out;
+  }
+};
+})();
+</script>
+<!-- ===== PUBLIC PACKAGE ADDITION (body): Service Worker + update banner ===== -->
+<style>
+  #pwa-update-banner{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:9999;
+    display:none; align-items:center; gap:10px;
+    background:#1a2340; color:#eef2ff; border:1px solid #38e1ff;
+    border-radius:999px; padding:10px 18px; font-size:14px; font-weight:700;
+    box-shadow:0 8px 28px rgba(0,0,0,.5); cursor:pointer; max-width:92vw;
+  }
+  #pwa-update-banner.show{ display:flex; }
+</style>
+<div id="pwa-update-banner" role="button" tabindex="0">新しいバージョンがあります。タップして更新</div>
+<script>
+(function(){
+  // 公開ホスト（https）でのみSWを登録する。file:// や localhost 検証では何もしない。
+  if (!("serviceWorker" in navigator)) return;
+  if (location.protocol !== "https:") return;
+  var banner = document.getElementById("pwa-update-banner");
+  var reloading = false;
+  function showBanner(){ banner.classList.add("show"); }
+  banner.addEventListener("click", function(){
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  banner.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); banner.click(); }
+  });
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").then(function(reg){
+      // 既に待機中の新しいSWがあればバナーを出す
+      if (reg.waiting && navigator.serviceWorker.controller) showBanner();
+      reg.addEventListener("updatefound", function(){
+        var sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener("statechange", function(){
+          if (sw.state === "installed" && navigator.serviceWorker.controller) showBanner();
+        });
+      });
+      // 長時間開きっぱなしでも気づけるよう、定期的に更新確認（自動再読み込みはしない）
+      setInterval(function(){ reg.update().catch(function(){}); }, 30 * 60 * 1000);
+    }).catch(function(){ /* 登録失敗時は通常のWebページとして遊べる */ });
+  });
+})();
+</script>
+<!-- ===== /PUBLIC PACKAGE ADDITION (body) ===== -->
+</body>
+</html>
