@@ -665,7 +665,7 @@
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.15</span>
+    <span id="version-label">ver.16</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -719,8 +719,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.15';
+var VERSION='ver.16';
 var CHANGELOG=[
+  {version:'ver.16',text:'オンライン対戦中の表示まわりとスマホ操作の不具合を修正'},
   {version:'ver.15',text:'スマホでホーム画面に追加するとメニューなしで遊べる案内を表示'},
   {version:'ver.14',text:'スマホの移動操作にスティックを追加（設定でタップ入力と切替、デフォルトはスティック）'},
   {version:'ver.13',text:'武器種を追加（体術・片手斧・両手槍）、スマホのダブルタップズーム禁止と試合中の画面固定'},
@@ -737,7 +738,41 @@ var CHANGELOG=[
   {version:'ver.2',text:'武器9種×ソードスキル各4種、決着モード3種を追加'},
   {version:'ver.1',text:'試作版を公開'}
 ];
-var modalOpen=false; // 更新情報モーダル表示中は試合を止める
+var modalOpen=false; // モーダル表示中は試合を止める
+var openModals={};
+function setModalOpen(name,on){
+  if(on)openModals[name]=true;else delete openModals[name];
+  modalOpen=Object.keys(openModals).length>0;
+  var main=document.querySelector('main');
+  if(main){
+    if('inert' in main)main.inert=modalOpen; // 背景を操作・フォーカス不可に
+    if(modalOpen)main.setAttribute('aria-hidden','true');
+    else main.removeAttribute('aria-hidden');
+  }
+}
+function closeAllModals(){
+  var b1=document.getElementById('changelog-backdrop');
+  var b2=document.getElementById('home-guide-backdrop');
+  if(b1)b1.hidden=true;
+  if(b2)b2.hidden=true;
+  openModals={};setModalOpen('__none__',false);
+}
+/* inert未対応環境でもTabで背景へ抜けないようフォーカスを閉じ込める */
+document.addEventListener('keydown',function(e){
+  if(!modalOpen||e.key!=='Tab')return;
+  var sheets=document.querySelectorAll(
+    '.changelog-backdrop:not([hidden]),.home-guide-backdrop:not([hidden])');
+  if(!sheets.length)return;
+  var focusables=sheets[sheets.length-1].querySelectorAll(
+    'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])');
+  if(!focusables.length){e.preventDefault();return;}
+  var first=focusables[0],last=focusables[focusables.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  else if(!sheets[sheets.length-1].contains(document.activeElement)){
+    e.preventDefault();first.focus();
+  }
+},true);
 (function(){
   document.getElementById('version-label').textContent=VERSION;
   var list=document.getElementById('changelog-list');
@@ -750,8 +785,17 @@ var modalOpen=false; // 更新情報モーダル表示中は試合を止める
   var backdrop=document.getElementById('changelog-backdrop');
   var openBtn=document.getElementById('changelog-open');
   var closeBtn=document.getElementById('changelog-close');
-  function openSheet(){backdrop.hidden=false;modalOpen=true;clearInputs();closeBtn.focus();}
-  function closeSheet(){backdrop.hidden=true;modalOpen=false;openBtn.focus();}
+  function openSheet(){
+    /* オンライン接続中（待機・ロビー・対戦中）は開けない。開くと
+       ホストの送信停止で相手が切断判定になったり、ゲストが
+       操作不能のまま被弾したりするため。退出後に確認してもらう。 */
+    if(typeof net!=='undefined'&&net&&net.enabled&&net.state!=='idle'){
+      setStatus('オンライン対戦中は更新情報を開けないよ。退出してから確認してね。');
+      return;
+    }
+    backdrop.hidden=false;setModalOpen('changelog',true);clearInputs();closeBtn.focus();
+  }
+  function closeSheet(){backdrop.hidden=true;setModalOpen('changelog',false);openBtn.focus();}
   openBtn.addEventListener('click',openSheet);
   closeBtn.addEventListener('click',closeSheet);
   backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeSheet();});
@@ -795,7 +839,7 @@ var HOME_GUIDE_KEY='sao-duel-home-guide-dismissed-v1';
   function closeGuide(){
     if(backdrop.hidden)return;
     backdrop.hidden=true;
-    modalOpen=false;
+    setModalOpen('home-guide',false);
     try{window.localStorage.setItem(HOME_GUIDE_KEY,'1');}catch(e){}
   }
   closeBtn.addEventListener('click',closeGuide);
@@ -806,9 +850,10 @@ var HOME_GUIDE_KEY='sao-duel-home-guide-dismissed-v1';
   window.setTimeout(function(){
     if(isDismissed()||isStandalone()||!isPhone())return;
     if(modalOpen||phase!=='ready')return; // 試合中・他モーダル表示中は出さない
+    if(typeof net!=='undefined'&&net&&net.enabled&&net.state!=='idle')return; // オンライン接続中は出さない
     if(document.getElementById('setup-panel').hidden)return;
     backdrop.hidden=false;
-    modalOpen=true; // 表示中はEnter等で試合が始まらないようにする
+    setModalOpen('home-guide',true); // 表示中はEnter等で試合が始まらないようにする
     clearInputs();
     try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
   },600);
@@ -1152,6 +1197,11 @@ var playerParryThisMatch=0,freezeT=0,divineJustUnlocked=false;
    やり直す）と「最初から」「設定を変える」での出現終了でfalseになる。
    次に新たに出現した試合では改めてtrueになる。保存はしない。 */
 var divineUnlockEligible=false;
+/* 開始時に行った出現抽選の結果は、その試合が決着するまで固定する。
+   カウントダウン中に「最初から」へ戻って再開始しても抽選を引き直せず、
+   中断した出現は解放対象にもならない。決着で解除され、次の開始で
+   改めて抽選する。 */
+var divineRollLocked=false,divineLockedCpuWeaponId=null;
 function visibleWeapons(){
   return WEAPONS.filter(function(w){
     if(!w.unique)return true;
@@ -1179,7 +1229,7 @@ var net={enabled:false,role:null,state:'idle',sb:null,signalCh:null,queueCh:null
   pingTimer:null,queueSince:0,pairSentTo:null,pairMatchId:null,offerSent:false,
   remoteInput:{left:false,right:false,axis:0},delayedInput:{left:false,right:false,axis:0},
   inputQueue:[],snapPrev:null,snapCurr:null,guestEndT:0,leaving:false,
-  statusText:'',peerGone:false,waitingCpu:false,waitingCpuStart:false,dbg:{}};
+  statusText:'',peerGone:false,waitingCpu:false,waitingCpuStart:false,dbg:{},gen:0};
 net.myId='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function netConnected(){return net.state==='lobby'||net.state==='fighting';}
 var playerWeaponId='sword';
@@ -1429,7 +1479,7 @@ function renderSetup(){
     '移動 '+speedLabel(w.move),
     '通常威力 '+(w.normal.hits>1?w.normal.dmg+'×'+w.normal.hits+'連':w.normal.dmg)+
       '（最大HPの'+Math.round(w.normal.dmg*(w.normal.hits||1)/HP_MAX*1000)/10+'%）',
-    'パリィ受付 '+(w.parryWin>=.22?'最も広い':w.parryWin>=.20?'広い':w.parryWin>=.17?'普通':'狭い'),
+    'パリィ受付 '+(w.parryWin>=.23?'最も広い':w.parryWin>=.20?'広い':w.parryWin>=.17?'普通':'狭い'),
     'パリィ時のよろけ '+(effectiveParryStagger(w)>=.62?'大きい':effectiveParryStagger(w)>=.50?'普通':'小さい'),
     'ステップ '+(stepDist>=150?'長い':stepDist>=115?'普通':'短い'),
     '吹き飛ばし '+(w.hitKnock>=380?'最大級':w.hitKnock>=300?'大きい':w.hitKnock>=230?'普通':'小さい')
@@ -1944,6 +1994,7 @@ function checkEnd(cleanHits){
   }
   if(!pDown&&!cDown)return;
   phase='ended'; endT=0;
+  divineRollLocked=false;divineLockedCpuWeaponId=null; // 決着したので次の開始で改めて抽選できる
   resultReason={player:pReason,cpu:cReason};
   result=pDown&&cDown?'draw':(cDown?'win':'lose');
   if(!autoPlayer&&!cpuFrozen&&!net.enabled){
@@ -2471,7 +2522,8 @@ function separate(){
 }
 
 function update(dt){
-  if(modalOpen)return; // 更新情報モーダル表示中は試合を進めない
+  if(modalOpen&&net.enabled&&net.state!=='idle')closeAllModals();
+  if(modalOpen)return; // モーダル表示中は試合を進めない（オンライン接続中は上で閉じる）
   globalT+=dt;
   if(freezeT>0){
     freezeT-=dt;
@@ -2997,8 +3049,14 @@ function startDuel(){
        （確定出現の救済はない）。再戦・リトライでは抽選し直さない。
        選択画面からの開始で神聖剣が相手なら、それが今回の出現であり
        ノーリトライ勝利で解放対象になる。 */
-    if(difficulty==='strong'&&Math.random()<1/8)cpuWeaponId='divine';
-    divineUnlockEligible=(cpuWeaponId==='divine');
+    if(!divineRollLocked){
+      divineRollLocked=true;
+      if(difficulty==='strong'&&Math.random()<1/8)cpuWeaponId='divine';
+      divineLockedCpuWeaponId=cpuWeaponId;
+      divineUnlockEligible=(cpuWeaponId==='divine');
+    }
+    /* 中断後の再開始では抽選結果をそのまま使う（引き直し不可）。
+       解放対象かどうかは中断時点でfalseになっている。 */
   }else{
     /* 試合中・決着後のリトライ／再戦は同じ出現のやり直しなので、
        その出現に対する挑戦は解放対象外になる。 */
@@ -3025,7 +3083,10 @@ function toReady(rerollCpu){
   divineUnlockEligible=false; // 「最初から」「設定を変える」で今回の出現は終了
   difficulty=pendingDifficulty;
   syncDifficultyUI();
-  if(rerollCpu&&!net.enabled)rollCpuWeapon();
+  /* 抽選固定中は同じ相手のまま。オンライン相手の武器に置き換わって
+     いる場合だけ通常武器へ戻す（抽選の消費自体は維持）。 */
+  if(rerollCpu&&!net.enabled&&
+     (!divineRollLocked||cpuWeaponId!==divineLockedCpuWeaponId))rollCpuWeapon();
   resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
@@ -3164,11 +3225,15 @@ document.addEventListener('visibilitychange',function(){
 });
 function bindHold(id,prop){
   var el=document.getElementById(id);
+  var pointers={}; // このボタンを押している指（複数指でも先に離した指で止めない）
   function on(e){e.preventDefault();if(modalOpen)return;
+    pointers[e.pointerId]=true;
     if(!input[prop]){input[prop]=true;syncBinaryAxis();onMoveInputChange();}
     el.classList.add('held');
     try{el.setPointerCapture(e.pointerId);}catch(err){}}
-  function off(){
+  function off(e){
+    if(e&&e.pointerId!==undefined)delete pointers[e.pointerId];
+    if(Object.keys(pointers).length)return; // まだ別の指が押している
     if(input[prop]){input[prop]=false;syncBinaryAxis();onMoveInputChange();}
     el.classList.remove('held');
   }
@@ -3237,6 +3302,7 @@ function setStickAxis(axis){
   stick.addEventListener('pointerdown',function(e){
     e.preventDefault();
     if(modalOpen||moveInputMode!=='stick')return;
+    if(stickPointerId!==null)return; // 操作中の指を2本目で上書きしない
     stickPointerId=e.pointerId;
     stick.classList.add('active');
     try{stick.setPointerCapture(e.pointerId);}catch(err){}
@@ -3336,6 +3402,7 @@ function clearNetTimers(){
   });
 }
 function cleanupConnection(){
+  net.gen++; // 進行中の非同期接続処理を無効化（キャンセル後の復活防止）
   clearNetTimers();
   net.leaving=true;
   if(net.dc){try{net.dc.close();}catch(e){} net.dc=null;}
@@ -3526,6 +3593,7 @@ function onlineToLobby(){
 }
 function startOnlineDuel(){
   if(net.role!=='host'||!netConnected())return;
+  closeAllModals();
   if(phase==='count'||phase==='fight')return;
   audio();
   net.state='fighting';net.myReady=false;net.peerReady=false;
@@ -3675,6 +3743,7 @@ function handleDcMessage(msg){
     net.peerReady=false;updateOnlineUI();
   }else if(msg.t==='start'){
     if(net.role==='guest'){
+      closeAllModals();
       mode=msg.mode;net.peerName=sanitizeName(msg.hostName);
       net.peerWeapon=msg.hostWeapon;cpuWeaponId=msg.hostWeapon;
       net.state='fighting';net.myReady=false;net.peerReady=false;
@@ -3811,13 +3880,16 @@ function startHello(){
 async function hostOffer(){
   if(net.offerSent||!net.pc)return;
   net.offerSent=true;
+  var pc=net.pc,gen=net.gen;
   try{
-    var offer=await net.pc.createOffer();
-    await net.pc.setLocalDescription(offer);
+    var offer=await pc.createOffer();
+    if(net.pc!==pc||net.gen!==gen)return;
+    await pc.setLocalDescription(offer);
+    if(net.pc!==pc||net.gen!==gen)return;
     sendSignal({kind:'signal',to:net.peerId,from:net.myId,
       sdp:{type:offer.type,sdp:offer.sdp}});
   }catch(e){
-    failOnline('接続できませんでした。もう一度試してね。');
+    if(net.gen===gen)failOnline('接続できませんでした。もう一度試してね。');
   }
 }
 async function handleSignalMessage(pl){
@@ -3855,22 +3927,27 @@ async function handleSignalMessage(pl){
     if(net.role==='host'&&pl.from===net.peerId)hostOffer();
   }else if(pl.kind==='signal'){
     if(pl.to!==net.myId||!net.pc)return;
+    var pc=net.pc,gen=net.gen;
     try{
       if(pl.sdp){
-        await net.pc.setRemoteDescription(pl.sdp);
+        await pc.setRemoteDescription(pl.sdp);
+        if(net.pc!==pc||net.gen!==gen)return;
         var pending=net.pendingCandidates||[];
         net.pendingCandidates=[];
         for(var i=0;i<pending.length;i++){
-          try{await net.pc.addIceCandidate(pending[i]);}catch(e){}
+          try{await pc.addIceCandidate(pending[i]);}catch(e){}
+          if(net.pc!==pc||net.gen!==gen)return;
         }
         if(pl.sdp.type==='offer'){
-          var answer=await net.pc.createAnswer();
-          await net.pc.setLocalDescription(answer);
+          var answer=await pc.createAnswer();
+          if(net.pc!==pc||net.gen!==gen)return;
+          await pc.setLocalDescription(answer);
+          if(net.pc!==pc||net.gen!==gen)return;
           sendSignal({kind:'signal',to:net.peerId,from:net.myId,
             sdp:{type:answer.type,sdp:answer.sdp}});
         }
       }else if(pl.candidate){
-        if(net.pc.remoteDescription)await net.pc.addIceCandidate(pl.candidate);
+        if(pc.remoteDescription)await pc.addIceCandidate(pl.candidate);
         else (net.pendingCandidates=net.pendingCandidates||[]).push(pl.candidate);
       }
     }catch(e){/* 候補の追加失敗は接続全体の失敗とは限らない */}
@@ -3891,14 +3968,22 @@ function subscribeChannel(ch){
     });
   });
 }
-async function joinSignalChannel(name){
+async function joinSignalChannel(name,gen){
   var sb=ensureSb();
   if(!sb)throw new Error('no-supabase');
   var ch=sb.channel(name,{config:{broadcast:{self:false},
     presence:{key:net.myId}}});
   net.signalCh=ch;
-  ch.on('broadcast',{event:'msg'},function(m){handleSignalMessage(m.payload);});
+  ch.on('broadcast',{event:'msg'},function(m){
+    if(gen!==undefined&&net.gen!==gen)return; // キャンセル済み接続の信号は無視
+    handleSignalMessage(m.payload);
+  });
   await subscribeChannel(ch);
+  if(gen!==undefined&&net.gen!==gen){
+    try{sb.removeChannel(ch);}catch(e){}
+    if(net.signalCh===ch)net.signalCh=null;
+    throw new Error('cancelled');
+  }
 }
 async function createRoom(){
   if(net.state!=='idle')return;
@@ -3907,12 +3992,14 @@ async function createRoom(){
   var chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code='';
   for(var i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
   net.role='host';net.code=code;net.state='waiting-room';net.statusText='';
+  closeAllModals();
   updateOnlineUI();
+  var gen=net.gen;
   try{
-    await joinSignalChannel('sao-duel-online-v1-room-'+code);
-    if(net.state==='waiting-room')updateOnlineUI();
+    await joinSignalChannel('sao-duel-online-v1-room-'+code,gen);
+    if(net.gen===gen&&net.state==='waiting-room')updateOnlineUI();
   }catch(e){
-    failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
+    if(net.gen===gen)failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
   }
 }
 async function joinRoom(){
@@ -3926,10 +4013,12 @@ async function joinRoom(){
   }
   if(!ensureSb()){failOnline('オンライン機能を読み込めませんでした。通信環境を確認してね。');return;}
   net.role='guest';net.code=code;net.state='joining';net.statusText='';
+  closeAllModals();
   updateOnlineUI();
+  var gen=net.gen;
   try{
-    await joinSignalChannel('sao-duel-online-v1-room-'+code);
-    if(net.state!=='joining')return;
+    await joinSignalChannel('sao-duel-online-v1-room-'+code,gen);
+    if(net.gen!==gen||net.state!=='joining')return;
     var sendJoin=function(){
       sendSignal({kind:'join',from:net.myId,name:net.myName,weapon:playerWeaponId});
     };
@@ -3940,7 +4029,7 @@ async function joinRoom(){
         failOnline('ルームが見つかりませんでした。コードを確認してね。');
     },9000);
   }catch(e){
-    failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
+    if(net.gen===gen)failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
   }
 }
 function leaveQueueChannel(){
@@ -3982,6 +4071,8 @@ function handleQueuePresence(){
 async function handleQueueMessage(pl){
   if(!pl||pl.from===net.myId||net.state!=='queue')return;
   if(pl.kind==='pair'&&pl.to===net.myId){
+    var gen=net.gen;
+    closeAllModals();
     net.role='guest';net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
     if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
     if(MODES[pl.mode])mode=pl.mode;
@@ -3992,18 +4083,22 @@ async function handleQueueMessage(pl){
         kind:'pair-accept',to:pl.from,from:net.myId,matchId:pl.matchId,
         name:net.myName,weapon:playerWeaponId}});
     }catch(e){}
+    if(net.gen!==gen)return; // 待機中にキャンセル済み
     leaveQueueChannel();
     try{
-      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId);
+      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId,gen);
+      if(net.gen!==gen)return;
       if(!net.pc)setupPeerConnection();
       startHello();
     }catch(e){
-      failOnline('接続できませんでした。もう一度試してね。');
+      if(net.gen===gen)failOnline('接続できませんでした。もう一度試してね。');
       return;
     }
     renderSetup();updateOnlineUI();
   }else if(pl.kind==='pair-accept'&&pl.to===net.myId&&
            pl.matchId===net.pairMatchId){
+    var gen=net.gen;
+    closeAllModals();
     if(net.pairTimer){clearTimeout(net.pairTimer);net.pairTimer=null;}
     net.role='host';net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
     if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
@@ -4011,10 +4106,11 @@ async function handleQueueMessage(pl){
     interruptWaitingCpuForMatch();
     leaveQueueChannel();
     try{
-      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId);
+      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId,gen);
+      if(net.gen!==gen)return;
       if(!net.pc)setupPeerConnection();
     }catch(e){
-      failOnline('接続できませんでした。もう一度試してね。');
+      if(net.gen===gen)failOnline('接続できませんでした。もう一度試してね。');
       return;
     }
     renderSetup();updateOnlineUI();
@@ -4026,20 +4122,37 @@ async function randomMatch(){
   var sb=ensureSb();
   if(!sb){failOnline('オンライン機能を読み込めませんでした。通信環境を確認してね。');return;}
   net.role=null;net.state='queue';net.queueSince=Date.now();net.statusText='';
+  closeAllModals();
   updateOnlineUI();
+  var gen=net.gen;
   try{
     var ch=sb.channel('sao-duel-online-v1-queue',{config:{
       broadcast:{self:false},presence:{key:net.myId}}});
     net.queueCh=ch;
-    ch.on('broadcast',{event:'msg'},function(m){handleQueueMessage(m.payload);});
-    ch.on('presence',{event:'sync'},handleQueuePresence);
+    ch.on('broadcast',{event:'msg'},function(m){
+      if(net.gen!==gen)return;
+      handleQueueMessage(m.payload);
+    });
+    ch.on('presence',{event:'sync'},function(){
+      if(net.gen===gen)handleQueuePresence();
+    });
     await subscribeChannel(ch);
-    if(net.state!=='queue')return;
+    if(net.gen!==gen||net.state!=='queue'){
+      try{sb.removeChannel(ch);}catch(e){}
+      if(net.queueCh===ch)net.queueCh=null;
+      return;
+    }
     await ch.track({id:net.myId,ts:net.queueSince,name:net.myName,
       weapon:playerWeaponId});
+    if(net.gen!==gen||net.state!=='queue'){
+      try{ch.untrack();}catch(e){}
+      try{sb.removeChannel(ch);}catch(e){}
+      if(net.queueCh===ch)net.queueCh=null;
+      return;
+    }
     handleQueuePresence();
   }catch(e){
-    if(net.state==='queue')
+    if(net.gen===gen&&net.state==='queue')
       failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
   }
 }
@@ -4111,7 +4224,7 @@ function snapshot(){
 }
 function restoreReady(){
   autoPlayer=false;cpuFrozen=false;muted=false;
-  divineUnlockEligible=false;
+  divineUnlockEligible=false;divineRollLocked=false;divineLockedCpuWeaponId=null;
   phase='ready';difficulty=pendingDifficulty;syncDifficultyUI();resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
