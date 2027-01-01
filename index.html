@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SAOのデュエル">
 <link rel="icon" href="data:,">
 <title>SAOのデュエル</title>
 <!-- ===== PUBLIC PACKAGE ADDITION (head): PWA / OGP ===== -->
@@ -419,6 +424,54 @@
     width:100%; border:1px solid var(--line); border-radius:12px;
     background:#101830; padding:11px; font-weight:800; min-height:48px;
   }
+  /* ホーム画面追加の案内ポップアップ（スマホのブラウザ表示・選択画面のみ） */
+  .home-guide-backdrop{
+    position:fixed; inset:0; z-index:60; background:rgba(4,7,18,.66);
+    display:flex; align-items:center; justify-content:center; padding:16px;
+    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .home-guide-backdrop[hidden]{ display:none; }
+  .home-guide-card{
+    width:100%; max-width:440px; max-height:calc(100dvh - 32px); overflow-y:auto;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:18px; padding:20px;
+    box-shadow:0 18px 44px rgba(0,0,0,.55);
+  }
+  .home-guide-head{ display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+  .home-guide-icon{
+    flex:0 0 auto; width:46px; height:46px; border-radius:13px;
+    display:flex; align-items:center; justify-content:center;
+    background:#1d2c55; border:1px solid #38508f; color:var(--cyan);
+  }
+  .home-guide-card h2{ margin:0; font-size:17px; line-height:1.5; letter-spacing:.03em; text-wrap:balance; }
+  .home-guide-card h2 .nw{ white-space:nowrap; }
+  @media (max-width:380px){ .home-guide-card h2{ font-size:15px; } }
+  .home-guide-lead{ margin:0 0 14px; font-size:14px; line-height:1.7; color:#d5ddf7; text-wrap:balance; }
+  .home-guide-card h3{ margin:14px 0 8px; font-size:13px; letter-spacing:.06em; color:var(--cyan); }
+  .home-guide-card h3:first-of-type{ margin-top:0; }
+  .home-guide-steps{ margin:0; padding:0; list-style:none; counter-reset:home-step; }
+  .home-guide-steps li{
+    position:relative; counter-increment:home-step;
+    padding:7px 0 7px 38px; font-size:14px; line-height:1.65; color:#d5ddf7;
+    border-bottom:1px solid #26335c;
+  }
+  .home-guide-steps li:last-child{ border-bottom:0; }
+  .home-guide-steps li::before{
+    content:counter(home-step); position:absolute; left:0; top:8px;
+    width:26px; height:26px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:#2b4a8f; border:1px solid #4d74c4; color:#fff;
+    font-size:13px; font-weight:900;
+  }
+  .home-guide-steps b{ color:#fff; }
+  .home-guide-note{ margin:12px 0 14px; font-size:12px; line-height:1.6; color:var(--muted); font-weight:700; }
+  .home-guide-close{
+    width:100%; border:0; border-radius:12px; padding:12px;
+    font-weight:900; font-size:15px; min-height:50px; color:#081020;
+    background:linear-gradient(180deg,#8ff3ff,var(--cyan));
+    box-shadow:0 8px 26px rgba(56,225,255,.35);
+  }
+  .home-guide-close:active{ transform:translateY(1px); }
   @media (max-width:520px){
     main{ padding:10px 8px 24px; }
     .hp-panel{ gap:6px; padding:8px 10px 6px; }
@@ -608,11 +661,11 @@
     「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。<br>
     権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。<br>
     アクセス解析（GoatCounter・Cookieなし）を使用しています。<br>
-    音は自作の合成SEのみ。試合数などの記録と移動操作の設定だけがこの端末に保存されます。<br>
+    音は自作の合成SEのみ。試合数などの記録・移動操作の設定・ホーム画面案内の表示状態だけがこの端末に保存されます。<br>
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.14</span>
+    <span id="version-label">ver.15</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -621,6 +674,36 @@
     <h2 id="changelog-title">更新情報</h2>
     <ul id="changelog-list"></ul>
     <button type="button" class="changelog-close" id="changelog-close">閉じる</button>
+  </section>
+</div>
+<div class="home-guide-backdrop" id="home-guide-backdrop" hidden>
+  <section class="home-guide-card" role="dialog" aria-modal="true"
+    aria-labelledby="home-guide-title" aria-describedby="home-guide-lead">
+    <div class="home-guide-head">
+      <span class="home-guide-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>
+      </span>
+      <h2 id="home-guide-title"><span class="nw">ホーム画面に追加すると、</span><span class="nw">メニューなしで遊べます</span></h2>
+    </div>
+    <p class="home-guide-lead" id="home-guide-lead">ホーム画面のアイコンから開くと、ブラウザのメニューが消えて試合画面を広く使えます。</p>
+    <div id="home-guide-ios" hidden>
+      <h3>iPhone（Safari）の場合</h3>
+      <ol class="home-guide-steps">
+        <li>画面下（または上）の<b>共有ボタン</b>（四角から矢印が出たマーク）をタップ</li>
+        <li>メニューを下へスクロールして<b>「ホーム画面に追加」</b>をタップ</li>
+        <li>右上の<b>「追加」</b>をタップ。次回からはホーム画面のアイコンから開いてね</li>
+      </ol>
+    </div>
+    <div id="home-guide-android" hidden>
+      <h3>Android（Chrome）の場合</h3>
+      <ol class="home-guide-steps">
+        <li>Chrome右上の<b>「⋮」メニュー</b>をタップ</li>
+        <li><b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>をタップ</li>
+        <li><b>「追加」</b>または<b>「インストール」</b>をタップ。次回からはホーム画面のアイコンから開いてね</li>
+      </ol>
+    </div>
+    <p class="home-guide-note">閉じると、この案内は次回から表示されません。</p>
+    <button type="button" class="home-guide-close" id="home-guide-close">閉じる</button>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
@@ -636,8 +719,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.14';
+var VERSION='ver.15';
 var CHANGELOG=[
+  {version:'ver.15',text:'スマホでホーム画面に追加するとメニューなしで遊べる案内を表示'},
   {version:'ver.14',text:'スマホの移動操作にスティックを追加（設定でタップ入力と切替、デフォルトはスティック）'},
   {version:'ver.13',text:'武器種を追加（体術・片手斧・両手槍）、スマホのダブルタップズーム禁止と試合中の画面固定'},
   {version:'ver.12',text:'決着後に次のランダムバトルを追加、ランダムマッチ待機中にCPUと戦えるように、スマホ用UIを改善'},
@@ -674,6 +758,60 @@ var modalOpen=false; // 更新情報モーダル表示中は試合を止める
   document.addEventListener('keydown',function(e){
     if(e.code==='Escape'&&!backdrop.hidden)closeSheet();
   });
+})();
+
+/* ホーム画面追加の案内ポップアップ: スマホ（タッチ端末・狭幅、横持ち含む）の
+   ブラウザ表示で、選択画面（phase='ready'）のときだけ出す。ホーム画面から
+   起動した standalone 表示とPC幅では出さない。閉じたら localStorage に記録して
+   再表示しない。試合が始まっていたら出さず、次回読み込み時に改めて判定する。 */
+var HOME_GUIDE_KEY='sao-duel-home-guide-dismissed-v1';
+(function(){
+  var backdrop=document.getElementById('home-guide-backdrop');
+  var closeBtn=document.getElementById('home-guide-close');
+  var ua=window.navigator.userAgent||'';
+  var isIOS=/iPhone|iPad|iPod/.test(ua)||
+    (window.navigator.platform==='MacIntel'&&window.navigator.maxTouchPoints>1);
+  var isAndroid=/Android/.test(ua);
+  // 端末に合う手順だけ出す。どちらとも判別できない端末では両方出す。
+  document.getElementById('home-guide-ios').hidden=isAndroid&&!isIOS;
+  document.getElementById('home-guide-android').hidden=isIOS&&!isAndroid;
+  function isStandalone(){
+    if(window.navigator.standalone===true)return true; // iOSのホーム画面起動
+    if(!window.matchMedia)return false;
+    return window.matchMedia('(display-mode: standalone)').matches||
+      window.matchMedia('(display-mode: fullscreen)').matches||
+      window.matchMedia('(display-mode: minimal-ui)').matches;
+  }
+  function isPhone(){
+    if(!window.matchMedia)return false;
+    if(!window.matchMedia('(pointer: coarse)').matches)return false;
+    return window.matchMedia('(max-width: 759px)').matches||
+      window.matchMedia('(max-height: 520px)').matches; // 横持ちスマホ
+  }
+  function isDismissed(){
+    try{return window.localStorage.getItem(HOME_GUIDE_KEY)==='1';}
+    catch(e){return false;}
+  }
+  function closeGuide(){
+    if(backdrop.hidden)return;
+    backdrop.hidden=true;
+    modalOpen=false;
+    try{window.localStorage.setItem(HOME_GUIDE_KEY,'1');}catch(e){}
+  }
+  closeBtn.addEventListener('click',closeGuide);
+  backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeGuide();});
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Escape'&&!backdrop.hidden)closeGuide();
+  });
+  window.setTimeout(function(){
+    if(isDismissed()||isStandalone()||!isPhone())return;
+    if(modalOpen||phase!=='ready')return; // 試合中・他モーダル表示中は出さない
+    if(document.getElementById('setup-panel').hidden)return;
+    backdrop.hidden=false;
+    modalOpen=true; // 表示中はEnter等で試合が始まらないようにする
+    clearInputs();
+    try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
+  },600);
 })();
 
 /* スマホの移動操作: スティック（デフォルト）／タップ。選択画面で切り替え、
