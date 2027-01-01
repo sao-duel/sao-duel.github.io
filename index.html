@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>SAOのデュエル</title>
@@ -37,7 +37,7 @@
     --text:#eef2ff; --muted:#a7b2d4; --cyan:#38e1ff; --amber:#ffb347;
     --red:#ff5d73; --green:#43e08a; --yellow:#ffd23e;
   }
-  html,body{ margin:0; padding:0; }
+  html,body{ margin:0; padding:0; touch-action:manipulation; } /* ダブルタップズーム禁止（操作ボタン・画面はnone） */
   body{
     -webkit-user-select:none; user-select:none;
     -webkit-touch-callout:none; touch-action:manipulation;
@@ -128,7 +128,7 @@
   .online-row:first-child{ margin-top:0; }
   .online-panel input{
     background:#0a0f1e; border:1px solid var(--line); border-radius:10px; color:var(--text);
-    padding:9px 11px; font:inherit; font-size:15px; min-height:44px; min-width:0;
+    padding:9px 11px; font:inherit; font-size:16px; min-height:44px; min-width:0; /* 16px未満だとiOSがフォーカス時に自動ズームする */
   }
   .online-panel input:focus-visible{ outline:3px solid var(--cyan); outline-offset:2px; }
   #online-name{ width:150px; }
@@ -419,7 +419,7 @@
         <button type="button" data-opponent="online" aria-pressed="false">オンライン対戦</button>
       </div>
     </div>
-    <h2>武器を選ぶ <span class="note" id="weapon-count-note">（9種・各4スキル）</span></h2>
+    <h2>武器を選ぶ <span class="note" id="weapon-count-note">（12種・各4スキル）</span></h2>
     <div class="weapon-grid" id="weapon-grid" role="group" aria-label="武器選択"></div>
     <div class="weapon-detail" id="weapon-detail" aria-live="polite"></div>
     <div class="setup-row">
@@ -536,8 +536,8 @@
   <section class="howto">
     <h2>遊び方</h2>
     <ul>
-      <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常9武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常9武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
-      <li id="howto-weapons"><b>武器は9種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（最短・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（最長リーチの突き。近すぎると威力が落ちる、パリィ弱め）。CPUの武器は試合ごとにランダム。</li>
+      <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常12武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常12武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
+      <li id="howto-weapons"><b>武器は12種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め、火力控えめ）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）。CPUの武器は試合ごとにランダム。</li>
       <li><b>移動</b> <span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key">J</span>、<b>パリィ</b> <span class="key">K</span>、<b>ステップ</b> <span class="key">L</span>。スマホは下のボタンで操作できる。</li>
       <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key">U</span>／連撃 <span class="key">I</span>／突進 <span class="key">O</span>／重撃 <span class="key">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
       <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。半減・全損決着ではパリィ成功時に踏み込んで間合いを詰めるので、最大間合いで受けても<b>通常攻撃か単発スキル1回分は届く</b>。連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できるので確定しない。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（通常武器では受け付けは両手剣、よろけは両手斧・両手剣が最大級）。</li>
@@ -561,7 +561,7 @@
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.12</span>
+    <span id="version-label">ver.13</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -585,8 +585,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.12';
+var VERSION='ver.13';
 var CHANGELOG=[
+  {version:'ver.13',text:'武器種を追加（体術・片手斧・両手槍）、スマホのダブルタップズーム禁止と試合中の画面固定'},
   {version:'ver.12',text:'決着後に次のランダムバトルを追加、ランダムマッチ待機中にCPUと戦えるように、スマホ用UIを改善'},
   {version:'ver.11',text:'オンライン対戦を追加（ルームコード／ランダムマッチ）、バランス調整'},
   {version:'ver.10',text:'アクセス解析（GoatCounter）を追加しました（Cookieなし・画面にカウンタは表示されません）'},
@@ -623,7 +624,7 @@ var modalOpen=false; // 更新情報モーダル表示中は試合を止める
   });
 })();
 
-/* 武器9種 × ソードスキル4種（単発/連撃/突進/重撃）。
+/* 武器12種（通常）＋ユニーク2種 × ソードスキル4種（単発/連撃/突進/重撃）。
    数値の意味: reach=通常攻撃の届く距離, move=移動速度倍率,
    stepSpeed/stepTime/stepCd=ステップ性能, parryWin=パリィ受付秒,
    parryStagger/parryKnock=パリィ成功時に相手がよろける秒数/吹き飛び,
@@ -659,7 +660,7 @@ var WEAPONS=[
     sk('トレブル・サイズ','spin',0.42,.42,3,34,100,300,.56,.96),
     sk('フェル・クレセント','overhead',0.44,.20,1,80,112,820,.56,1.00),
     sk('ダンシング・ヘルレイザー','spin',0.56,.34,2,58,110,500,.66,1.10)]},
- {id:'dagger',name:'短剣',trait:'最短・最速',firstAdjust:1.24,desc:'リーチは最短だが最速で、ステップが長く再使用も早い。懐に飛び込んで刻む。',
+ {id:'dagger',name:'短剣',trait:'短リーチ・最速',firstAdjust:1.24,desc:'リーチは短いが最速で、ステップが長く再使用も早い。懐に飛び込んで刻む。',
   reach:74,move:1.16,stepSpeed:620,stepTime:.26,stepCd:.38,parryWin:.16,parryStagger:.65,parryKnock:110,hitKnock:170,blade:46,twoHand:false,
   normal:{windup:.08,active:.09,dmg:30,dash:420,recHit:.21,recMiss:.32,motion:'slash'},
   skills:[
@@ -699,14 +700,38 @@ var WEAPONS=[
     sk('ワール・ウインド','spin',0.6,.38,2,58,110,300,.70,1.22),
     sk('クレセント・アバランシュ','overhead',0.62,.24,1,98,118,700,.72,1.28),
     sk('アルティメット・ブレイカー','overhead',0.78,.22,1,156,116,480,.86,1.46)]},
- {id:'spear',name:'槍',trait:'最長リーチの突き',firstAdjust:1.3,desc:'最長リーチの突きで遠くから触れる。近すぎると穂先が当たらず威力が落ち、パリィも弱め。',
-  reach:148,move:.98,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.14,parryStagger:.70,parryKnock:120,hitKnock:210,blade:128,twoHand:true,
+ {id:'spear',name:'槍',trait:'長リーチの突き',firstAdjust:1.3,desc:'長リーチの突きで遠くから触れる。近すぎると穂先が当たらず威力が落ち、パリィも弱め。',
+  reach:148,move:.98,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.14,parryStagger:.70,parryKnock:120,hitKnock:210,blade:128,twoHand:true,decay:{full:95,mid:70,midMult:.6,closeMult:.35},
   normal:{windup:.14,active:.11,dmg:42,dash:300,recHit:.31,recMiss:.44,motion:'thrust'},
   skills:[
     sk('フェイタル・スラスト','thrust',0.3,.15,1,80,158,560,.56,.96),
     sk('ヘリカル・トワイス','stab',0.48,.34,2,42,150,300,.60,1.02),
     sk('ソニック・チャージ','thrust',0.5,.20,1,78,164,900,.62,1.08),
     sk('ディメンション・スタンピード','thrust',0.66,.20,1,120,160,620,.74,1.24)]},
+ {id:'martial',name:'体術',trait:'最短間合い・最速',firstAdjust:1.42,desc:'素手の体術。間合いは最短だが最速でステップも長く、懐に飛び込んで拳と蹴りで刻む。火力は控えめ。（スキル名は原作名）',
+  reach:68,move:1.20,stepSpeed:650,stepTime:.27,stepCd:.34,parryWin:.16,parryStagger:.62,parryKnock:100,hitKnock:160,blade:40,twoHand:false,unarmed:true,
+  normal:{windup:.07,active:.08,dmg:28,dash:480,recHit:.20,recMiss:.29,motion:'punch'},
+  skills:[
+    sk('閃打','punch',0.16,.12,1,56,76,680,.34,.64),
+    sk('水月','kick',0.32,.36,3,26,72,340,.44,.80),
+    sk('弦月','kick',0.34,.18,1,60,80,940,.44,.84),
+    sk('エンブレイサー','punch',0.44,.14,1,90,76,540,.54,.94)]},
+ {id:'handaxe',name:'片手斧',trait:'回転斬り・高火力',firstAdjust:1.11,desc:'中間合いの片手斧。回転斬り系のスキルで高火力だが、振りが大きいぶん硬直も大きめ。（ダブル・クリーブは原作名、他は汎用名）',
+  reach:98,move:.96,stepSpeed:510,stepTime:.21,stepCd:.54,parryWin:.18,parryStagger:.95,parryKnock:180,hitKnock:340,blade:62,twoHand:false,
+  normal:{windup:.17,active:.12,dmg:50,dash:300,recHit:.36,recMiss:.50,motion:'overhead'},
+  skills:[
+    sk('水平斬り','spin',0.36,.16,1,86,104,440,.58,1.00),
+    sk('ダブル・クリーブ','spin',0.50,.32,2,50,100,320,.64,1.08),
+    sk('回転突進','spin',0.54,.22,1,84,108,760,.66,1.12),
+    sk('渾身の一撃','overhead',0.70,.20,1,132,106,500,.78,1.34)]},
+ {id:'longlance',name:'両手槍',trait:'最長間合いの突き',firstAdjust:1.11,desc:'最長間合いの両手槍。突きに特化し遠くから触れるが、近すぎると穂先が使えず槍より大きく威力が落ちる。（スイフト・ランジは原作名、他は汎用名）',
+  reach:162,move:.98,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.14,parryStagger:.66,parryKnock:110,hitKnock:200,blade:142,twoHand:true,decay:{full:105,mid:78,midMult:.5,closeMult:.25},
+  normal:{windup:.15,active:.11,dmg:48,dash:320,recHit:.32,recMiss:.46,motion:'thrust'},
+  skills:[
+    sk('スイフト・ランジ','thrust',0.24,.14,1,88,172,700,.50,.88),
+    sk('連続突き','stab',0.48,.36,2,50,166,320,.58,1.02),
+    sk('長槍突進','thrust',0.50,.20,1,86,178,940,.60,1.06),
+    sk('渾身の突き','thrust',0.68,.20,1,134,168,440,.72,1.26)]},
  /* --- ユニークスキル（解放するまで選択画面に出ない） --- */
  {id:'dual',name:'二刀流',trait:'両手の直剣・高速',unique:true,
   desc:'両手に直剣を構えるユニークスキル。移動とステップが速く、通常攻撃は左右交互の2連撃で片手直剣より重い。パリィの受け付けもやや広いが、被ダメージはわずかに重い。',
@@ -729,6 +754,10 @@ var WEAPONS=[
 ];
 var WEAPON_BY_ID={};
 WEAPONS.forEach(function(w){WEAPON_BY_ID[w.id]=w;});
+var NORMAL_WEAPONS=WEAPONS.filter(function(w){return !w.unique;});
+function randomNormalWeaponId(){
+  return NORMAL_WEAPONS[Math.floor(Math.random()*NORMAL_WEAPONS.length)].id;
+}
 var MODES={
   first:{label:'初撃決着',desc:'一度の攻撃で最大HPの10%以上のダメージ、または相手HPを半分以下にしたら勝ち。10%未満のヒットでは決着しない。'},
   half:{label:'半減決着',desc:'HPが半分以下になった側の負け。'},
@@ -738,7 +767,7 @@ var MODES={
    または相手HPが50%以下で決着。素のダメージは最大でも重撃156（7.8%）で
    10%に届く攻撃が無いため、初撃モード内でのみスキル威力を引き上げる
    （半減・全損のダメージは不変）。通常攻撃は倍率1.0で決して届かず、
-   通常9武器では重撃・連撃は全て10%以上、単発・突進は全て10%未満。 */
+   通常12武器では重撃・連撃は全て10%以上、単発・突進は全て10%未満。 */
 var FIRST_STRIKE_THRESHOLD=HP_MAX*0.10; // 200
 var FIRST_DMG_MULT={normal:1.0,sk0:1.7,sk1:1.85,sk2:1.9,sk3:2.3};
 function firstModeMult(s){
@@ -930,7 +959,7 @@ var net={enabled:false,role:null,state:'idle',sb:null,signalCh:null,queueCh:null
 net.myId='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function netConnected(){return net.state==='lobby'||net.state==='fighting';}
 var playerWeaponId='sword';
-var cpuWeaponId=WEAPONS[Math.floor(Math.random()*9)].id; // 通常9武器のみ（神聖剣は抽選で別途）
+var cpuWeaponId=randomNormalWeaponId(); // 通常武器のみ（神聖剣は抽選で別途）
 var phase='ready'; // ready | count | fight | ended
 var countT=0,countShown=0,fightTime=0,endT=0,result=null,shake=0,globalT=0;
 var resultReason=null; // {player:'strike'|'half'|'full'|null, cpu:...} その側が決着条件を満たした理由
@@ -1080,7 +1109,44 @@ function fmtTime(s){
   var m=Math.floor(s/60),ss=Math.floor(s%60);
   return m+':'+(ss<10?'0':'')+ss;
 }
+/* 試合中（カウントダウン〜決着まで）は画面を固定し、ボタン連打や
+   スワイプでスクロールしないようにする。iOS Safariでも効くよう
+   bodyをposition:fixedにして現在位置を保持し、touchmoveも止める。
+   決着後（ended）と選択画面（ready）では元の位置に戻して解除する。 */
+var scrollLockY=null;
+function syncScrollLock(){
+  if(!document.body||!document.body.style)return;
+  var shouldLock=(phase==='count'||phase==='fight');
+  if(shouldLock&&scrollLockY===null){
+    var hp=document.getElementById('hp-panel');
+    if(hp&&hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+    scrollLockY=window.scrollY||document.documentElement.scrollTop||0;
+    document.body.style.position='fixed';
+    document.body.style.top=(-scrollLockY)+'px';
+    document.body.style.left='0';
+    document.body.style.right='0';
+    document.body.style.width='100%';
+    document.body.style.overflow='hidden';
+    document.documentElement.style.overflow='hidden';
+  }else if(!shouldLock&&scrollLockY!==null){
+    var y=scrollLockY; scrollLockY=null;
+    document.body.style.position='';
+    document.body.style.top='';
+    document.body.style.left='';
+    document.body.style.right='';
+    document.body.style.width='';
+    document.body.style.overflow='';
+    document.documentElement.style.overflow='';
+    if(window.scrollTo)window.scrollTo(0,y);
+  }
+}
+document.addEventListener('touchmove',function(e){
+  if(scrollLockY===null)return;
+  if(e.target&&e.target.closest&&e.target.closest('.changelog-sheet'))return;
+  e.preventDefault();
+},{passive:false});
 function updateHUD(){
+  syncScrollLock();
   var pf=document.getElementById('hp-player-fill'),cf=document.getElementById('hp-cpu-fill');
   pf.style.width=(player.hp/HP_MAX*100)+'%'; pf.style.background=hpColor(player.hp);
   cf.style.width=(cpu.hp/HP_MAX*100)+'%'; cf.style.background=hpColor(cpu.hp);
@@ -1104,7 +1170,7 @@ function updateHUD(){
   document.getElementById('btn-step').classList.toggle('cooling',player.stepCd>0);
   document.getElementById('btn-parry').classList.toggle('cooling',player.parryCd>0);
 }
-function reachLabel(r){return r>=140?'最長':r>=120?'長め':r>=108?'中長':r>=96?'中':r>=84?'短中':'最短';}
+function reachLabel(r){return r>=155?'最長':r>=124?'長め':r>=108?'中長':r>=96?'中':r>=84?'短中':r>=70?'短め':'最短';}
 function speedLabel(v){return v>=1.12?'速い':v>=1.04?'やや速い':v>=.96?'普通':v>=.9?'やや遅い':'遅い';}
 function windupLabel(v){return v<=.28?'予備動作 短い':v<=.42?'予備動作 普通':v<=.55?'予備動作 長め':'予備動作 長い';}
 function renderSetup(){
@@ -1119,7 +1185,7 @@ function renderSetup(){
     var extra='';
     if(unlocks.dual)extra+='／二刀流（両手の直剣・高速、通常攻撃は2連撃。クロス・ブロックは受け反撃2連撃、長連撃は途中から抜けられる）';
     if(unlocks.divine)extra+='／神聖剣（直剣＋大盾、パリィ受け付けが最も広いが移動遅め・再使用長め）';
-    hw.innerHTML='<b>武器は'+visibleWeapons().length+'種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（最短・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（最長リーチの突き。近すぎると威力が落ちる、パリィ弱め）'+extra+'。CPUの武器は試合ごとにランダム。';
+    hw.innerHTML='<b>武器は'+visibleWeapons().length+'種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め、火力控えめ）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）'+extra+'。CPUの武器は試合ごとにランダム。';
   }
   visibleWeapons().forEach(function(w){
     var b=document.createElement('button');
@@ -1144,7 +1210,8 @@ function renderSetup(){
     'ステップ '+(stepDist>=150?'長い':stepDist>=115?'普通':'短い'),
     '吹き飛ばし '+(w.hitKnock>=380?'最大級':w.hitKnock>=300?'大きい':w.hitKnock>=230?'普通':'小さい')
   ];
-  if(w.id==='spear')traits.push('近すぎると威力低下');
+  if(w.decay)traits.push(w.id==='longlance'?'近すぎると威力低下（槍より大きい）':'近すぎると威力低下');
+  if(w.unarmed)traits.push('素手（拳と蹴り）');
   if(w.dual)traits.push('通常攻撃 2連撃','被ダメージ わずかに重い');
   if(w.shield)traits.push('パリィ再使用 長め','パリィ空振り硬直 大きめ');
   var html='<div class="wd-head"><span class="wd-name">'+w.name+'</span>'+
@@ -1232,10 +1299,10 @@ function setMode(m){
   setStatus('決着モード：<b>'+MODES[m].label+'</b>。'+MODES[m].desc);
 }
 function rollCpuWeapon(){
-  /* CPUの通常武器（9種）を抽選する。神聖剣CPUの出現判定はここでは行わず、
+  /* CPUの通常武器（12種）を抽選する。神聖剣CPUの出現判定はここでは行わず、
      試合開始時に1回だけ行う（難易度切替のたびに抽選し直して出現を
      狙う抜け道を防ぐため）。 */
-  cpuWeaponId=WEAPONS[Math.floor(Math.random()*9)].id;
+  cpuWeaponId=randomNormalWeaponId();
   if(phase==='ready'){cpu=makeFighter('cpu',cpuWeaponId);}
 }
 /* パリィ成功時: 片手直剣で1試合に3回決めると二刀流に覚醒する。
@@ -1430,12 +1497,14 @@ function activeSwing(f){
   return idx;
 }
 function damageFactor(atk){
-  // Spear: too close and the point cannot bite.
-  if(atk.weaponId!=='spear')return 1;
+  // Spear / long lance: too close and the point cannot bite.
+  // The two-handed lance decays harder at close range than the spear.
+  var decay=weaponOf(atk).decay;
+  if(!decay)return 1;
   var gap=dist();
-  if(gap>=95)return 1;
-  if(gap>=70)return .6;
-  return .35;
+  if(gap>=decay.full)return 1;
+  if(gap>=decay.mid)return decay.midMult;
+  return decay.closeMult;
 }
 function resolveHits(){
   var events=[];
@@ -1590,7 +1659,7 @@ function resolveHits(){
       burst(contactX,contactY,ev.spec.color,ev.skill?26:16,300);
       floater(def.x,GROUND-182,'-'+(Math.round(ev.dmg/HP_MAX*1000)/10)+'%',
         ev.skill?'#ffd23e':'#ffffff',ev.skill);
-      if(atk.weaponId==='spear'&&damageFactor(atk)<1){
+      if(weaponOf(atk).decay&&damageFactor(atk)<1){
         floater(atk.x,GROUND-210,'近すぎる','#ffb347');
       }
       sfx.hit(ev.skill); shake=Math.max(shake,reduced?0:(ev.skill?6:3));
@@ -2016,7 +2085,7 @@ function updateAIFor(f,opp,P,dt){
   ai.think-=dt;
   if(ai.think<=0){
     ai.think=.14+Math.random()*.12;
-    var base=w.reach+(f.weaponId==='spear'?34:36);
+    var base=w.reach+((f.weaponId==='spear'||f.weaponId==='longlance')?30:36);
     if(Math.random()<.25)ai.prefRange=base-14+Math.random()*52;
     var gap2=dist();
     var aggro=(ai.oppNormalStreak>=3&&fightTime-ai.oppNormalT<=2.0)
@@ -2300,9 +2369,11 @@ function limb(x1,y1,x2,y2,x3,y3,width,color){
 function weaponPose(f){
   var bob=Math.sin(globalT*3.2+(f.isPlayer?0:2))*.05;
   var w=weaponOf(f);
-  var idleAngle=(w.id==='spear'||w.id==='rapier')?-.12:-.55;
+  var idleAngle=(w.id==='spear'||w.id==='longlance'||w.id==='rapier')?-.12:
+    (w.unarmed?-.3:(w.id==='handaxe'?-.7:-.55));
   if(f.state==='idle'||f.state==='move')
-    return{angle:idleAngle+bob,handX:w.twoHand?14:20,handY:-104+bob*22,glow:0,arc:0};
+    return{angle:idleAngle+bob,handX:w.twoHand?14:(w.unarmed?24:20),
+      handY:(w.unarmed?-98:-104)+bob*22,glow:0,arc:0};
   if(f.state==='counter')return{angle:-1.15,handX:30,handY:-108,glow:.7,arc:0,parry:true};
   if(f.state==='recover')return{angle:.7,handX:18,handY:-80,glow:0,arc:0};
   if(f.state==='parry')return{angle:-Math.PI/2,handX:34,handY:-96,glow:.5,arc:0,parry:true};
@@ -2317,6 +2388,8 @@ function weaponPose(f){
     var s=f.spec,ph=attackPhase(f),m=s.motion;
     if(ph==='windup'){
       var wp=f.t/s.windup;
+      if(m==='punch')return{angle:Math.PI,handX:-14,handY:-100,glow:wp,arc:0};
+      if(m==='kick')return{angle:.9,handX:6,handY:-84,glow:wp,arc:0};
       if(m==='thrust'||m==='stab')return{angle:Math.PI,handX:-16,handY:-102,glow:wp,arc:0};
       if(m==='upward')return{angle:1.05,handX:10,handY:-76,glow:wp,arc:0};
       if(m==='overhead'||m==='spin')return{angle:-2.55,handX:-10,handY:-136,glow:wp,arc:0};
@@ -2326,6 +2399,11 @@ function weaponPose(f){
       var ap=Math.min(1,(f.t-s.windup)/s.active);
       var swing=activeSwing(f); if(swing<0)swing=Math.floor(ap*s.hits);
       var seg=s.hits>1?Math.min(1,((f.t-s.windup)%(s.active/s.hits))/(s.active/s.hits)):ap;
+      if(m==='punch'){
+        var ext2=Math.sin(seg*Math.PI);
+        return{angle:-.04,handX:34+16*ext2,handY:-102+(swing%2?6:-4),glow:1,arc:0};
+      }
+      if(m==='kick')return{angle:-.5,handX:8,handY:-94,glow:1,arc:0};
       if(m==='thrust')return{angle:0,handX:40,handY:-104,glow:1,arc:0};
       if(m==='stab'){
         var ext=Math.sin(seg*Math.PI);
@@ -2421,16 +2499,52 @@ function drawWeaponShape(f,handX,handY,angle,ghost,glowColor,glow){
     ctx.closePath();ctx.fill();
     ctx.strokeStyle=gold;ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(len-24,-3);ctx.lineTo(len-24,4);ctx.stroke();
-  }else if(w.id==='spear'){
-    ctx.strokeStyle=wood;ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(len-20,0);ctx.stroke();
+  }else if(w.id==='handaxe'){
+    ctx.strokeStyle=wood;ctx.lineWidth=5.5;
+    ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(len-1,0);ctx.stroke();
     ctx.fillStyle=steel;
-    ctx.beginPath();ctx.moveTo(len-22,-6);ctx.quadraticCurveTo(len-6,-4,len,0);
-    ctx.quadraticCurveTo(len-6,4,len-22,6);ctx.closePath();ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(len-19,-3);
+    ctx.quadraticCurveTo(len-2,-23,len+4,-12);
+    ctx.quadraticCurveTo(len-6,-1,len+4,11);
+    ctx.quadraticCurveTo(len-4,20,len-19,4);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=2.8;
+    ctx.beginPath();ctx.moveTo(len-17,-2);ctx.lineTo(len-17,3);ctx.stroke();
+  }else if(w.id==='spear'||w.id==='longlance'){
+    var lance=w.id==='longlance';
+    ctx.strokeStyle=wood;ctx.lineWidth=lance?5.5:5;
+    ctx.beginPath();ctx.moveTo(lance?-42:-34,0);ctx.lineTo(len-(lance?26:20),0);ctx.stroke();
+    if(lance){ // 石突き（柄尻の金具）
+      ctx.fillStyle=gold;
+      ctx.beginPath();ctx.moveTo(-42,-4);ctx.lineTo(-52,0);ctx.lineTo(-42,4);ctx.closePath();ctx.fill();
+    }
+    ctx.fillStyle=steel;
+    var hw2=lance?8:6,hx=lance?28:22;
+    ctx.beginPath();ctx.moveTo(len-hx,-hw2);ctx.quadraticCurveTo(len-7,-hw2+2,len,0);
+    ctx.quadraticCurveTo(len-7,hw2-2,len-hx,hw2);ctx.closePath();ctx.fill();
     ctx.strokeStyle=gold;ctx.lineWidth=3.4;
-    ctx.beginPath();ctx.moveTo(len-24,-7);ctx.lineTo(len-24,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(len-hx-2,-hw2-1);ctx.lineTo(len-hx-2,hw2+1);ctx.stroke();
+    if(lance){ // 穂先下の房
+      ctx.strokeStyle=ghost||'#d84a5a';ctx.lineWidth=3;
+      for(var ti=-1;ti<=1;ti++){
+        ctx.beginPath();ctx.moveTo(len-hx-2,ti*4);
+        ctx.quadraticCurveTo(len-hx-12,ti*7+6,len-hx-16,ti*8+14);ctx.stroke();
+      }
+    }
+  }else if(w.unarmed){
+    // 素手: 握った拳＋手首のバンド
+    ctx.fillStyle=ghost||'#e8c39a';
+    ctx.beginPath();ctx.arc(7,0,8.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(120,80,50,.7)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.arc(10,-2,4.5,-1.1,1.1);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-3,-6);ctx.lineTo(-3,6);ctx.stroke();
   }
   ctx.restore();
+}
+function skillColorBack(f,accent){
+  return f.state==='attack'&&f.spec&&f.spec.skill?f.spec.color:accent;
 }
 function drawFighter(f,ghost){
   var accent=f.isPlayer?'#38e1ff':'#ff5d73';
@@ -2473,6 +2587,9 @@ function drawFighter(f,ghost){
     footF={x:22+sw*20,y:-Math.max(0,Math.cos(f.walkPhase))*10};
     footB={x:-22-sw*20,y:-Math.max(0,-Math.cos(f.walkPhase))*10};
     kneeF={x:12+sw*10,y:-40};kneeB={x:-12-sw*10,y:-40};
+  }else if(f.state==='attack'&&attackPhase(f)==='active'&&f.spec&&f.spec.motion==='kick'){
+    // 体術の蹴り: 前脚を伸ばして蹴り込む
+    footF={x:56,y:-62};footB={x:-26,y:0};kneeF={x:30,y:-52};kneeB={x:-14,y:-38};
   }else if(f.state==='step'||(f.state==='attack'&&attackPhase(f)==='active')){
     footF={x:34,y:-6};footB={x:-40,y:-14};kneeF={x:20,y:-36};kneeB={x:-22,y:-34};
   }else if(f.state==='stagger'||f.state==='hit'){
@@ -2525,6 +2642,12 @@ function drawFighter(f,ghost){
   if(w.twoHand&&f.state!=='stagger'&&f.state!=='hit'){
     var gripX=handX-Math.cos(pose.angle)*20,gripY=handY-Math.sin(pose.angle)*20;
     limb(shX-4,shY+8,(shX+gripX)/2-4,(shY+gripY)/2+14,gripX,gripY,9,ghost?accent:cloth2);
+  }else if(w.unarmed){
+    // 素手構え: 反対の拳も顔の前に構える（蹴り中は引く）
+    var guard=(f.state==='attack'&&f.spec&&f.spec.motion==='kick')
+      ?{x:-16,y:-84}:{x:16,y:-92+crouch+bob};
+    limb(shX-4,shY+8,(shX+guard.x)/2-4,(shY+guard.y)/2+12,guard.x,guard.y,9,ghost?accent:cloth2);
+    drawWeaponShape(f,guard.x,guard.y,-.3,ghost,skillColorBack(f,accent),0);
   }else{
     limb(shX-4,shY+8,-16,-92,-8,-70,9,ghost?accent:cloth2);
   }
