@@ -41,6 +41,10 @@
     --bg:#0b1020; --panel:#141b31; --panel2:#1a2340; --line:#2c3a63;
     --text:#eef2ff; --muted:#a7b2d4; --cyan:#38e1ff; --amber:#ffb347;
     --red:#ff5d73; --green:#43e08a; --yellow:#ffd23e;
+    /* iOS（ホーム画面追加のstandalone含む）は viewport-fit=cover +
+       black-translucent で画面上部がステータスバーの下に入るため、
+       その分だけ全体を下げる。セーフエリアが無い環境では0で従来どおり。 */
+    --safe-top:env(safe-area-inset-top,0px);
   }
   html,body{ margin:0; padding:0; touch-action:manipulation; } /* ダブルタップズーム禁止（操作ボタン・画面はnone） */
   body{
@@ -53,7 +57,7 @@
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
-  main{ max-width:980px; margin:0 auto; padding:12px 12px 28px; }
+  main{ max-width:980px; margin:0 auto; padding:calc(12px + var(--safe-top)) 12px 28px; }
   button{ font:inherit; color:inherit; cursor:pointer; min-height:44px; touch-action:manipulation; }
   /* 表示名・ルームコード入力欄だけは文字入力・選択を通常どおりに */
   input{ -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; touch-action:auto; }
@@ -156,6 +160,9 @@
     display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:10px; align-items:start;
     background:linear-gradient(180deg,var(--panel2),var(--panel));
     border:1px solid var(--line); border-radius:16px; padding:10px 14px 8px; margin-bottom:10px;
+    /* 戦闘開始時に scrollIntoView でHPを上部へ寄せる際も、ステータスバー
+       の下に潜らないようセーフエリア分の余白を残す。 */
+    scroll-margin-top:calc(var(--safe-top) + 8px);
   }
   .hp-panel>div{ min-width:0; }
   .fighter-name{ font-weight:800; font-size:14px; letter-spacing:.04em; display:flex; justify-content:space-between; gap:8px; flex-wrap:nowrap; white-space:nowrap; min-height:20px; overflow:hidden; }
@@ -349,7 +356,7 @@
   /* 横持ちスマホ: HP・実況を上部に詰め、試合画面を高さに収めて
      操作ボタンは画面下の両隅に重ねる（設定・決着画面では隠す）。 */
   @media (pointer:coarse) and (max-height:520px){
-    main{ padding:6px 10px 190px; }
+    main{ padding:calc(6px + var(--safe-top)) 10px 190px; }
     .topbar{ margin-bottom:6px; }
     .badge{ display:none; }
     .hp-panel{ padding:6px 12px 4px; margin-bottom:6px; }
@@ -473,7 +480,7 @@
   }
   .home-guide-close:active{ transform:translateY(1px); }
   @media (max-width:520px){
-    main{ padding:10px 8px 24px; }
+    main{ padding:calc(10px + var(--safe-top)) 8px 24px; }
     .hp-panel{ gap:6px; padding:8px 10px 6px; }
     .timer-box{ min-width:62px; } .timer-box .time{ font-size:19px; }
     .fighter-name{ font-size:11px; letter-spacing:0; gap:4px; } .fighter-name .weapon-tag{ font-size:10px; }
@@ -662,7 +669,7 @@
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.18</span>
+    <span id="version-label">ver.19</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -716,8 +723,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.18';
+var VERSION='ver.19';
 var CHANGELOG=[
+  {version:'ver.19',text:'iOSでHPバーがステータスバーに隠れる問題を修正'},
   {version:'ver.18',text:'新要素と新難易度を追加、バランス調整'},
   {version:'ver.17',text:'武器種を追加（クロー・投剣・鞭）、バランス調整'},
   {version:'ver.16',text:'オンライン対戦中の表示まわりとスマホ操作の不具合を修正'},
