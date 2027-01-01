@@ -271,6 +271,8 @@
   .ctl.cooling{ opacity:.45; }
   .ctl .arrow{ font-size:20px; line-height:1; }
   #btn-left{grid-area:left} #btn-right{grid-area:right} #btn-normal{grid-area:normal}
+  /* 移動スティック（スマホ幅のみ。PC幅は従来のボタン＋キーボードのまま） */
+  .stick{ display:none; }
   #btn-parry{grid-area:parry} #btn-step{grid-area:step}
   #btn-sk1{grid-area:sk1} #btn-sk2{grid-area:sk2} #btn-sk3{grid-area:sk3} #btn-sk4{grid-area:sk4}
 
@@ -289,9 +291,37 @@
     }
     .controls .ctl small{ display:none; }
     .controls .ctl b{ font-size:11px; line-height:1.2; }
-    #btn-left{ left:0; bottom:0; width:64px; height:64px; border-radius:18px; }
-    #btn-right{ left:72px; bottom:0; width:64px; height:64px; border-radius:18px; }
-    #btn-step{ left:36px; bottom:74px; width:64px; height:56px; border-radius:999px; }
+    /* タップ方式の移動ボタンは通常攻撃・パリィ並みに大きく、間隔も確保 */
+    #btn-left{ left:0; bottom:0; width:76px; height:76px; border-radius:20px; }
+    #btn-right{ left:84px; bottom:0; width:76px; height:76px; border-radius:20px; }
+    #btn-left .arrow,#btn-right .arrow{ font-size:26px; }
+    /* スティック方式: 左下の横長スティックで前後移動（倒し具合で速度）。
+       タップ方式: 従来の前進／後退ボタン。ステップは両方式とも残す。 */
+    .controls.move-stick #btn-left,.controls.move-stick #btn-right{ display:none; }
+    .controls.move-tap .stick{ display:none; }
+    .controls .stick{
+      display:flex; position:absolute; left:0; bottom:0; width:160px; height:84px;
+      align-items:center; justify-content:space-between; padding:0 14px;
+      border:1px solid var(--line); border-radius:999px;
+      background:linear-gradient(180deg,rgba(26,35,64,.92),rgba(20,27,49,.92));
+      user-select:none; -webkit-user-select:none; touch-action:none;
+    }
+    .controls .stick::before{
+      content:""; position:absolute; left:16px; right:16px; top:50%; height:6px;
+      margin-top:-3px; border-radius:999px; background:rgba(56,225,255,.22);
+    }
+    .controls .stick-arrow{ position:relative; font-size:15px; color:var(--muted); pointer-events:none; }
+    .controls .stick-knob{
+      position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px 0 0 -30px;
+      border-radius:50%; border:1px solid #4d74c4; pointer-events:none;
+      background:radial-gradient(circle at 35% 30%,#3d5da8,#22335f 70%);
+      box-shadow:0 4px 14px rgba(0,0,0,.45);
+    }
+    /* 見た目より当たり判定を広く（上下左右の余白でも掴める） */
+    .controls .stick::after{ content:""; position:absolute; inset:-14px -10px; }
+    .controls .stick.active{ border-color:#4d74c4; }
+    .controls .stick.active .stick-knob{ background:radial-gradient(circle at 35% 30%,#5b83d6,#2b4a8f 70%); }
+    #btn-step{ left:48px; bottom:92px; width:64px; height:56px; border-radius:999px; }
     #btn-step b{ font-size:12px; }
     #btn-normal{ right:0; bottom:0; width:82px; height:82px; border-radius:50%; }
     #btn-normal b{ font-size:15px; }
@@ -304,6 +334,12 @@
     #btn-sk2{ right:106px; bottom:118px; }
     #btn-sk3{ right:48px; bottom:134px; }
     #btn-sk4{ right:0; bottom:106px; }
+  }
+  @media (max-width:380px){
+    #btn-left{ width:66px; height:70px; }
+    #btn-right{ left:74px; width:66px; height:70px; }
+    .controls .stick{ width:140px; height:76px; }
+    #btn-step{ left:38px; bottom:84px; }
   }
   /* 横持ちスマホ: HP・実況を上部に詰め、試合画面を高さに収めて
      操作ボタンは画面下の両隅に重ねる（設定・決着画面では隠す）。 */
@@ -323,7 +359,7 @@
       bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
       margin:0 10px;
     }
-    .controls .ctl{ pointer-events:auto; }
+    .controls .ctl,.controls .stick{ pointer-events:auto; }
     main:has(#setup-panel:not([hidden])) .controls,
     main:has(#result-overlay:not([hidden])) .controls,
     main:has(#start-overlay:not([hidden])) .controls{ display:none; }
@@ -431,6 +467,14 @@
       </div>
       <span class="cpu-weapon" id="cpu-weapon-label"></span>
     </div>
+    <div class="setup-row">
+      <span class="seg-label" id="move-input-label">移動操作（スマホ）</span>
+      <div class="seg" role="group" aria-labelledby="move-input-label">
+        <button type="button" data-move-input="stick" aria-pressed="true">スティック</button>
+        <button type="button" data-move-input="tap" aria-pressed="false">タップ</button>
+      </div>
+      <span class="online-note">スティックは左下を左右に倒して移動（倒し具合で速度が変わる）。タップは従来の前進／後退ボタン。設定はこの端末に保存される。</span>
+    </div>
     <div class="online-panel" id="online-panel" hidden>
       <div class="online-row">
         <label class="seg-label" for="online-name">表示名（任意・8文字まで）</label>
@@ -521,7 +565,14 @@
 
   <p class="status" id="status" aria-live="polite">武器と決着モードを選んで「開始する（Enter）」を押してね。</p>
 
-  <section class="controls" aria-label="操作ボタン">
+  <section class="controls move-stick" id="controls" aria-label="操作ボタン">
+    <div class="stick" id="move-stick" role="slider" tabindex="0"
+      aria-label="移動スティック（左右に倒して移動）"
+      aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <span class="stick-arrow" aria-hidden="true">◀</span>
+      <span class="stick-knob" id="move-stick-knob" aria-hidden="true"></span>
+      <span class="stick-arrow" aria-hidden="true">▶</span>
+    </div>
     <button type="button" class="ctl" id="btn-left" aria-label="左へ移動"><span class="arrow">◀</span><small>A / ←</small></button>
     <button type="button" class="ctl" id="btn-right" aria-label="右へ移動"><span class="arrow">▶</span><small>D / →</small></button>
     <button type="button" class="ctl" id="btn-normal"><b>通常攻撃</b><small>J</small></button>
@@ -538,7 +589,7 @@
     <ul>
       <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常12武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常12武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
       <li id="howto-weapons"><b>武器は12種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め、火力控えめ）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）。CPUの武器は試合ごとにランダム。</li>
-      <li><b>移動</b> <span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key">J</span>、<b>パリィ</b> <span class="key">K</span>、<b>ステップ</b> <span class="key">L</span>。スマホは下のボタンで操作できる。</li>
+      <li><b>移動</b> <span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key">J</span>、<b>パリィ</b> <span class="key">K</span>、<b>ステップ</b> <span class="key">L</span>。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。</li>
       <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key">U</span>／連撃 <span class="key">I</span>／突進 <span class="key">O</span>／重撃 <span class="key">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
       <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。半減・全損決着ではパリィ成功時に踏み込んで間合いを詰めるので、最大間合いで受けても<b>通常攻撃か単発スキル1回分は届く</b>。連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できるので確定しない。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（通常武器では受け付けは両手剣、よろけは両手斧・両手剣が最大級）。</li>
       <li><b>ステップ</b>：押している移動方向へ短く跳ぶ（何も押していなければ後ろへ）。跳んでいる間は短い無敵があり、距離と再使用までの待ち時間は武器で変わる。</li>
@@ -557,11 +608,11 @@
     「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。<br>
     権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。<br>
     アクセス解析（GoatCounter・Cookieなし）を使用しています。<br>
-    音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。<br>
+    音は自作の合成SEのみ。試合数などの記録と移動操作の設定だけがこの端末に保存されます。<br>
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.13</span>
+    <span id="version-label">ver.14</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -585,8 +636,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.13';
+var VERSION='ver.14';
 var CHANGELOG=[
+  {version:'ver.14',text:'スマホの移動操作にスティックを追加（設定でタップ入力と切替、デフォルトはスティック）'},
   {version:'ver.13',text:'武器種を追加（体術・片手斧・両手槍）、スマホのダブルタップズーム禁止と試合中の画面固定'},
   {version:'ver.12',text:'決着後に次のランダムバトルを追加、ランダムマッチ待機中にCPUと戦えるように、スマホ用UIを改善'},
   {version:'ver.11',text:'オンライン対戦を追加（ルームコード／ランダムマッチ）、バランス調整'},
@@ -623,6 +675,40 @@ var modalOpen=false; // 更新情報モーダル表示中は試合を止める
     if(e.code==='Escape'&&!backdrop.hidden)closeSheet();
   });
 })();
+
+/* スマホの移動操作: スティック（デフォルト）／タップ。選択画面で切り替え、
+   localStorageに保存して次回も維持する。PC幅の表示・キーボードは不変。 */
+var MOVE_INPUT_KEY='sao-duel-move-input-v1';
+var moveInputMode='stick';
+try{
+  var savedMoveInput=window.localStorage.getItem(MOVE_INPUT_KEY);
+  if(savedMoveInput==='tap'||savedMoveInput==='stick')moveInputMode=savedMoveInput;
+}catch(e){}
+function applyMoveInputMode(mode,announce){
+  moveInputMode=(mode==='tap')?'tap':'stick';
+  var controls=document.getElementById('controls');
+  if(controls){
+    controls.classList.toggle('move-stick',moveInputMode==='stick');
+    controls.classList.toggle('move-tap',moveInputMode==='tap');
+  }
+  document.querySelectorAll('[data-move-input]').forEach(function(b){
+    b.setAttribute('aria-pressed',
+      b.getAttribute('data-move-input')===moveInputMode?'true':'false');
+  });
+  try{window.localStorage.setItem(MOVE_INPUT_KEY,moveInputMode);}catch(e){}
+  if(announce){
+    clearInputs(); // 方式切替で移動入力が残らないように
+    setStatus(moveInputMode==='stick'
+      ?'移動操作：<b>スティック</b>（左下を左右に倒して移動、離すと停止）'
+      :'移動操作：<b>タップ</b>（前進／後退ボタン）');
+  }
+}
+document.querySelectorAll('[data-move-input]').forEach(function(b){
+  b.addEventListener('click',function(){
+    applyMoveInputMode(b.getAttribute('data-move-input'),true);
+  });
+});
+applyMoveInputMode(moveInputMode,false);
 
 /* 武器12種（通常）＋ユニーク2種 × ソードスキル4種（単発/連撃/突進/重撃）。
    数値の意味: reach=通常攻撃の届く距離, move=移動速度倍率,
@@ -953,7 +1039,7 @@ var net={enabled:false,role:null,state:'idle',sb:null,signalCh:null,queueCh:null
   ping:null,clockOffset:0,guestStatus:'',events:[],snapTimer:0,seq:0,
   lastSnapAt:0,lastPeerMsgAt:0,helloTimer:null,connectTimer:null,pairTimer:null,
   pingTimer:null,queueSince:0,pairSentTo:null,pairMatchId:null,offerSent:false,
-  remoteInput:{left:false,right:false},delayedInput:{left:false,right:false},
+  remoteInput:{left:false,right:false,axis:0},delayedInput:{left:false,right:false,axis:0},
   inputQueue:[],snapPrev:null,snapCurr:null,guestEndT:0,leaving:false,
   statusText:'',peerGone:false,waitingCpu:false,waitingCpuStart:false,dbg:{}};
 net.myId='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -1003,7 +1089,7 @@ function makeFighter(side,weaponId){
   };
 }
 var player=makeFighter('player',playerWeaponId),cpu=makeFighter('cpu',cpuWeaponId);
-var input={left:false,right:false};
+var input={left:false,right:false,axis:0}; // axis: アナログ移動量 -1〜1（スティック）
 
 function oppOf(f){return f.isPlayer?cpu:player;}
 function dist(){return Math.abs(cpu.x-player.x);}
@@ -1410,7 +1496,7 @@ function actFor(f,kind,heldSign){
 }
 function playerAction(kind){
   if(modalOpen||phase!=='fight')return;
-  var held=(input.right?1:0)-(input.left?1:0);
+  var held=input.axis>0?1:(input.axis<0?-1:0);
   if(net.enabled&&net.role==='guest'){
     // ゲスト画面の左右はホスト座標と反転しているので、ホスト側で反転する
     sendDc({t:'input-action',kind:kind,held:held,
@@ -1428,10 +1514,10 @@ function playerAction(kind){
 function onMoveInputChange(){
   if(!net.enabled)return;
   if(net.role==='guest'){
-    sendDc({t:'input-move',left:input.left,right:input.right,
+    sendDc({t:'input-move',left:input.left,right:input.right,axis:input.axis,
       executeAt:Date.now()+ONLINE_INPUT_DELAY+net.clockOffset});
   }else if(net.role==='host'){
-    net.inputQueue.push({type:'move',who:'player',left:input.left,right:input.right,
+    net.inputQueue.push({type:'move',who:'player',left:input.left,right:input.right,axis:input.axis,
       executeAt:Date.now()+ONLINE_INPUT_DELAY});
   }
 }
@@ -1442,14 +1528,14 @@ function processNetInputs(){
   while(net.inputQueue.length&&net.inputQueue[0].executeAt<=now){
     var q=net.inputQueue.shift();
     if(q.type==='move'){
-      if(q.who==='player'){net.delayedInput.left=q.left;net.delayedInput.right=q.right;}
-      else{net.remoteInput.left=q.left;net.remoteInput.right=q.right;}
+      if(q.who==='player'){net.delayedInput.left=q.left;net.delayedInput.right=q.right;net.delayedInput.axis=q.axis||0;}
+      else{net.remoteInput.left=q.left;net.remoteInput.right=q.right;net.remoteInput.axis=q.axis||0;}
     }else if(q.type==='action'){
       if(q.who==='player')actFor(player,q.kind,q.held);
       else actFor(cpu,q.kind,-q.held); // ゲスト画面の左右を反転
     }
   }
-  cpu.moveDir=(net.remoteInput.left?1:0)-(net.remoteInput.right?1:0);
+  cpu.moveDir=-(net.remoteInput.axis||0); // ゲスト画面の左右を反転（アナログ量もそのまま）
 }
 function clearCounterBuffer(f){
   /* パリィ反撃の先行入力（通常/単発）は被弾・よろけで破棄する。
@@ -2120,12 +2206,12 @@ function updateFighter(f,dt){
     var d;
     if(f.isPlayer&&!autoPlayer){
       var src=(net.enabled&&net.role==='host')?net.delayedInput:input;
-      d=(src.right?1:0)-(src.left?1:0);
+      d=(typeof src.axis==='number')?src.axis:((src.right?1:0)-(src.left?1:0));
     }else d=f.moveDir;
     if(phase!=='fight')d=0;
     f.state=d!==0?'move':'idle';
-    f.vx=d*speed;
-    if(d!==0)f.walkPhase+=dt*11;
+    f.vx=d*speed; // スティックの倒し具合で速度が変わる（タップ／キーは±1）
+    if(d!==0)f.walkPhase+=dt*11*Math.abs(d);
   }else if(f.state==='attack'){
     var s=f.spec,ph=attackPhase(f);
     if(ph==='windup'&&f.counterFromParry&&f.counterStepSpeed>0&&
@@ -2754,11 +2840,12 @@ function resetFighters(){
   matchStats=freshStats();
   playerParryThisMatch=0;freezeT=0;divineJustUnlocked=false;
   document.getElementById('awaken-overlay').hidden=true;
-  input.left=input.right=false;
+  input.left=input.right=false;input.axis=0;
   document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+  resetStick();
   net.inputQueue=[];net.events=[];
-  net.delayedInput={left:false,right:false};
-  net.remoteInput={left:false,right:false};
+  net.delayedInput={left:false,right:false,axis:0};
+  net.remoteInput={left:false,right:false,axis:0};
 }
 function startDuel(){
   if(modalOpen)return;
@@ -2879,10 +2966,15 @@ document.getElementById('mute-btn').addEventListener('click',function(){
 var KEYMAP={KeyJ:'normal',KeyK:'parry',KeyL:'step',
             KeyU:'sk0',KeyI:'sk1',KeyO:'sk2',KeyP:'sk3',
             Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
+function syncBinaryAxis(){
+  if(stickPointerId!==null)return; // スティック操作中はアナログ量を優先
+  input.axis=(input.right?1:0)-(input.left?1:0);
+}
 function clearInputs(){
-  var changed=input.left||input.right;
-  input.left=input.right=false;
+  var changed=input.left||input.right||input.axis!==0;
+  input.left=input.right=false;input.axis=0;
   document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+  resetStick();
   if(changed)onMoveInputChange();
 }
 window.addEventListener('keydown',function(e){
@@ -2890,11 +2982,11 @@ window.addEventListener('keydown',function(e){
   var tag=e.target&&e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA')return; // 表示名・コード入力中はゲーム操作にしない
   if(e.code==='ArrowLeft'||e.code==='KeyA'){
-    if(!input.left){input.left=true;onMoveInputChange();}
+    if(!input.left){input.left=true;syncBinaryAxis();onMoveInputChange();}
     e.preventDefault();
   }
   else if(e.code==='ArrowRight'||e.code==='KeyD'){
-    if(!input.right){input.right=true;onMoveInputChange();}
+    if(!input.right){input.right=true;syncBinaryAxis();onMoveInputChange();}
     e.preventDefault();
   }
   else if(KEYMAP[e.code]&&!e.repeat){playerAction(KEYMAP[e.code]);}
@@ -2922,10 +3014,10 @@ window.addEventListener('keydown',function(e){
 });
 window.addEventListener('keyup',function(e){
   if(e.code==='ArrowLeft'||e.code==='KeyA'){
-    if(input.left){input.left=false;onMoveInputChange();}
+    if(input.left){input.left=false;syncBinaryAxis();onMoveInputChange();}
   }
   if(e.code==='ArrowRight'||e.code==='KeyD'){
-    if(input.right){input.right=false;onMoveInputChange();}
+    if(input.right){input.right=false;syncBinaryAxis();onMoveInputChange();}
   }
 });
 window.addEventListener('blur',clearInputs);
@@ -2935,11 +3027,11 @@ document.addEventListener('visibilitychange',function(){
 function bindHold(id,prop){
   var el=document.getElementById(id);
   function on(e){e.preventDefault();if(modalOpen)return;
-    if(!input[prop]){input[prop]=true;onMoveInputChange();}
+    if(!input[prop]){input[prop]=true;syncBinaryAxis();onMoveInputChange();}
     el.classList.add('held');
     try{el.setPointerCapture(e.pointerId);}catch(err){}}
   function off(){
-    if(input[prop]){input[prop]=false;onMoveInputChange();}
+    if(input[prop]){input[prop]=false;syncBinaryAxis();onMoveInputChange();}
     el.classList.remove('held');
   }
   el.addEventListener('pointerdown',on);
@@ -2960,6 +3052,67 @@ function bindAction(id,kind){
   el.addEventListener('click',function(e){if(e.detail===0)playerAction(kind);});
 }
 bindHold('btn-left','left');bindHold('btn-right','right');
+/* 移動スティック: 左下を左右に倒す量で速度が変わるアナログ寄り入力。
+   離すと停止。ステップ方向は倒している向き（left/right）で決まる。 */
+var stickPointerId=null,stickLastSentAxis=0;
+function resetStick(){
+  stickPointerId=null;stickLastSentAxis=0;
+  var stick=document.getElementById('move-stick');
+  var knob=document.getElementById('move-stick-knob');
+  if(stick){stick.classList.remove('active');stick.setAttribute('aria-valuenow','0');}
+  if(knob)knob.style.transform='';
+}
+function setStickAxis(axis){
+  input.axis=axis;
+  input.left=axis<0;input.right=axis>0;
+  var stick=document.getElementById('move-stick');
+  if(stick)stick.setAttribute('aria-valuenow',String(Math.round(axis*100)));
+  /* オンライン送信は細かすぎないよう量子化（停止と向きの変化は即送る） */
+  if(axis===0||Math.sign(axis)!==Math.sign(stickLastSentAxis)||
+     Math.abs(axis-stickLastSentAxis)>=0.08){
+    stickLastSentAxis=axis;
+    onMoveInputChange();
+  }
+}
+(function bindStick(){
+  var stick=document.getElementById('move-stick');
+  var knob=document.getElementById('move-stick-knob');
+  if(!stick||!knob)return;
+  function update(e){
+    var rect=stick.getBoundingClientRect();
+    var travel=Math.max(24,rect.width/2-34); // ノブが端まで届く距離
+    var dx=e.clientX-(rect.left+rect.width/2);
+    var clamped=Math.max(-travel,Math.min(travel,dx));
+    knob.style.transform='translateX('+clamped+'px)';
+    var raw=clamped/travel,dead=0.12,axis=0;
+    if(Math.abs(raw)>dead)
+      axis=Math.sign(raw)*(Math.abs(raw)-dead)/(1-dead);
+    setStickAxis(Math.round(axis*100)/100);
+  }
+  function end(e){
+    if(stickPointerId===null||e.pointerId!==stickPointerId)return;
+    stickPointerId=null;
+    stick.classList.remove('active');
+    knob.style.transform='';
+    setStickAxis(0); // 離すと停止
+  }
+  stick.addEventListener('pointerdown',function(e){
+    e.preventDefault();
+    if(modalOpen||moveInputMode!=='stick')return;
+    stickPointerId=e.pointerId;
+    stick.classList.add('active');
+    try{stick.setPointerCapture(e.pointerId);}catch(err){}
+    update(e);
+  });
+  stick.addEventListener('pointermove',function(e){
+    if(e.pointerId!==stickPointerId)return;
+    e.preventDefault();update(e);
+  });
+  stick.addEventListener('pointerup',end);
+  stick.addEventListener('pointercancel',end);
+  stick.addEventListener('lostpointercapture',end);
+  stick.addEventListener('contextmenu',function(e){e.preventDefault();});
+})();
 bindAction('btn-normal','normal');bindAction('btn-parry','parry');bindAction('btn-step','step');
 bindAction('btn-sk1','sk0');bindAction('btn-sk2','sk1');
 bindAction('btn-sk3','sk2');bindAction('btn-sk4','sk3');
@@ -3411,7 +3564,10 @@ function handleDcMessage(msg){
   }else if(msg.t==='input-move'){
     if(net.role==='host'){
       var now2=Date.now();
-      net.inputQueue.push({type:'move',who:'cpu',left:!!msg.left,right:!!msg.right,
+      var axis=(typeof msg.axis==='number'&&isFinite(msg.axis))
+        ?Math.max(-1,Math.min(1,msg.axis))
+        :((msg.right?1:0)-(msg.left?1:0));
+      net.inputQueue.push({type:'move',who:'cpu',left:!!msg.left,right:!!msg.right,axis:axis,
         executeAt:Math.max(now2,Math.min(now2+300,msg.executeAt||now2))});
     }
   }else if(msg.t==='ping'){
