@@ -1,10 +1,11 @@
 # SAOのデュエル（非公式ファン試作）公開パッケージ
 
-初撃・半減・全損で戦うリアルタイム間合いデュエルの、GitHub Pages 用公開パッケージです（ゲーム本体 ver.6）。
+初撃・半減・全損で戦うリアルタイム間合いデュエルの、GitHub Pages 用公開パッケージです（ゲーム本体 ver.7）。
 
 ## 注意書き
 
 - 本作は**非公式のファン作品**であり、**非商用**です。原作・公式とは一切関係ありません。
+- 本作はAI（Muse）を活用して制作したゲームです。
 - 公式の画像・音楽・音声・キャラクターの似せ絵などの公式素材は使用していません。画面・アイコン・OGP画像はすべてオリジナル図案です。
 - 「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。
 - 権利者様からの修正・削除のご依頼は [GitHub Issues](https://github.com/sao-duel/sao-duel.github.io/issues) までお願いいたします。確認次第、速やかに対応いたします。
@@ -16,7 +17,7 @@
 | ファイル | 内容 |
 | --- | --- |
 | `index.html` | ゲーム本体＋PWA/OGPメタ＋Service Worker登録＋更新バナー |
-| `sw.js` | Service Worker（`CACHE_NAME = "sao-duel-pwa-v3"`） |
+| `sw.js` | Service Worker（`CACHE_NAME = "sao-duel-pwa-v4"`） |
 | `manifest.webmanifest` | PWAマニフェスト |
 | `icon-192.png` / `icon-512.png` / `icon-maskable-512.png` | PWAアイコン（オリジナル図案） |
 | `apple-touch-icon.png` | iOS用アイコン（180×180） |
@@ -36,7 +37,7 @@ SNSで共有するときは `share.html` のURLを貼ると、OGP画像付きで
 ## 更新時の手順
 
 1. ゲーム本体を更新したら、新しい `index.html` を作り直す（PWA/OGP/SW登録/更新バナーの追加ブロックはコメント `PUBLIC PACKAGE ADDITION` で明示してあるので、そのまま引き継ぐ）。
-2. `sw.js` の `CACHE_NAME` の末尾番号を1つ上げる（例: `sao-duel-pwa-v3` → `sao-duel-pwa-v4`）。
+2. `sw.js` の `CACHE_NAME` の末尾番号を1つ上げる（例: `sao-duel-pwa-v4` → `sao-duel-pwa-v5`）。
 3. `index.html` と `sw.js` をリポジトリに上げ直す（アイコン等を変更した場合はそのファイルも）。
 4. 開きっぱなしの訪問者には「新しいバージョンがあります。タップして更新」バナーが出る。自動再読み込みはしない。
 
