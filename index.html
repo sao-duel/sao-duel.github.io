@@ -118,6 +118,27 @@
     display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:12px;
   }
   .cpu-weapon{ font-size:14px; font-weight:800; }
+  .online-panel{ margin-top:12px; background:rgba(8,12,28,.55); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .online-panel[hidden]{ display:none; }
+  .online-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  .online-row:first-child{ margin-top:0; }
+  .online-panel input{
+    background:#0a0f1e; border:1px solid var(--line); border-radius:10px; color:var(--text);
+    padding:9px 11px; font:inherit; font-size:15px; min-height:44px; min-width:0;
+  }
+  .online-panel input:focus-visible{ outline:3px solid var(--cyan); outline-offset:2px; }
+  #online-name{ width:150px; }
+  #online-code-input{ width:130px; text-transform:uppercase; letter-spacing:.18em; font-weight:800; text-align:center; }
+  .online-btn{
+    border:1px solid var(--line); border-radius:12px; background:#101830;
+    padding:9px 16px; font-weight:800; font-size:14px; min-height:44px;
+  }
+  .online-btn.primary{ background:linear-gradient(180deg,#8ff3ff,var(--cyan)); color:#081020; border-color:transparent; }
+  .online-btn:disabled{ opacity:.45; cursor:default; }
+  .online-status{ font-size:14px; font-weight:800; line-height:1.6; color:#dbe4ff; }
+  .online-status .code{ font-size:22px; letter-spacing:.24em; color:var(--cyan); font-weight:900; }
+  .online-note{ font-size:12px; color:var(--muted); font-weight:700; line-height:1.6; }
+  .seg button:disabled{ opacity:.45; cursor:default; }
   .cpu-weapon b{ color:var(--red); }
   .cpu-weapon .note{ color:var(--muted); font-size:12px; font-weight:700; }
 
@@ -320,6 +341,13 @@
   </div>
 
   <section class="setup" id="setup-panel" aria-label="武器と決着モードの選択">
+    <div class="setup-row" style="margin-top:0;margin-bottom:12px">
+      <span class="seg-label" id="opponent-label">対戦相手</span>
+      <div class="seg" role="group" aria-labelledby="opponent-label">
+        <button type="button" data-opponent="cpu" aria-pressed="true">CPU戦</button>
+        <button type="button" data-opponent="online" aria-pressed="false">オンライン対戦</button>
+      </div>
+    </div>
     <h2>武器を選ぶ <span class="note" id="weapon-count-note">（9種・各4スキル）</span></h2>
     <div class="weapon-grid" id="weapon-grid" role="group" aria-label="武器選択"></div>
     <div class="weapon-detail" id="weapon-detail" aria-live="polite"></div>
@@ -332,11 +360,33 @@
       </div>
       <span class="cpu-weapon" id="cpu-weapon-label"></span>
     </div>
+    <div class="online-panel" id="online-panel" hidden>
+      <div class="online-row">
+        <label class="seg-label" for="online-name">表示名（任意・8文字まで）</label>
+        <input id="online-name" type="text" maxlength="8" placeholder="ゲスト" autocomplete="off">
+        <span class="online-note" id="online-ping"></span>
+      </div>
+      <div class="online-row">
+        <button type="button" class="online-btn primary" id="online-create-btn">ルームを作る</button>
+        <input id="online-code-input" type="text" maxlength="6" placeholder="コード" autocomplete="off" aria-label="ルームコード">
+        <button type="button" class="online-btn" id="online-join-btn">コードで入室</button>
+        <button type="button" class="online-btn primary" id="online-random-btn">ランダムマッチ</button>
+      </div>
+      <div class="online-row">
+        <span class="online-status" id="online-status" aria-live="polite">ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。</span>
+      </div>
+      <div class="online-row">
+        <button type="button" class="online-btn primary" id="online-ready-btn" hidden>準備OK</button>
+        <button type="button" class="online-btn" id="online-cancel-btn" hidden>キャンセル</button>
+        <button type="button" class="online-btn" id="online-leave-btn" hidden>退出する</button>
+      </div>
+      <div class="online-row online-note">武器は各自選択、決着モードはホスト（ルーム作成者／ランダムマッチで先に待っていた側）が決める。両者が「準備OK」になると開始。オンラインでは難易度・解放条件・試合数カウントは無効。</div>
+    </div>
   </section>
 
   <section class="hp-panel mode-half" id="hp-panel" aria-label="体力">
     <div>
-      <div class="fighter-name"><span>あなた <span class="weapon-tag" id="player-weapon-tag"></span></span><span class="hp-num" id="hp-player-num">100%</span></div>
+      <div class="fighter-name"><span><span id="player-name-label">あなた</span> <span class="weapon-tag" id="player-weapon-tag"></span></span><span class="hp-num" id="hp-player-num">100%</span></div>
       <div class="bar" id="hp-player-bar">
         <div class="danger-zone"></div>
         <div class="fill" id="hp-player-fill"></div>
@@ -350,7 +400,7 @@
       <div class="diff" id="diff-now">CPU：普通</div>
     </div>
     <div class="cpu-side">
-      <div class="fighter-name"><span>CPU剣士 <span class="weapon-tag" id="cpu-weapon-tag"></span></span><span class="hp-num" id="hp-cpu-num">100%</span></div>
+      <div class="fighter-name"><span><span id="cpu-name-label">CPU剣士</span> <span class="weapon-tag" id="cpu-weapon-tag"></span></span><span class="hp-num" id="hp-cpu-num">100%</span></div>
       <div class="bar" id="hp-cpu-bar">
         <div class="danger-zone"></div>
         <div class="fill" id="hp-cpu-fill"></div>
@@ -386,6 +436,7 @@
       <div class="row">
         <button type="button" class="start-btn" id="rematch-btn">再戦する（R）</button>
         <button type="button" class="ghost-btn" id="result-setup-btn">設定を変える</button>
+        <button type="button" class="ghost-btn" id="result-leave-btn" hidden>退出する</button>
       </div>
     </div>
   </section>
@@ -416,6 +467,7 @@
       <li><b>通常攻撃の連打</b>は押し切れない。通常攻撃を3連続以上振ると疲労で硬直が増えて威力も落ち、相手が行動できないまま連続で当てると2発目から吹き飛ばしが増えて攻撃側も少し下がり間合いが切れ、3発目以降はさらに威力が落ちる。CPUは通常攻撃を2発（弱いCPUは3発）受けるとステップやパリィで抜けようとし、連打を読んでパリィしてくることもある（通常攻撃をパリィした側は次のパリィまでの待ちが短い）。被弾中でもステップ／パリィは先行入力でき、硬直が解けた瞬間に抜けられる。スキルやステップを挟めば疲労はリセットされる。</li>
       <li>予備動作・硬直・被弾中は移動できない。CPUは自分の武器のリーチに合わせて間合いを測り、フェイント（光ってから止める）やパリィ狙い、こちらの硬直への反撃をしてくる。難易度で反応速度・フェイント頻度・パリィ精度が変わる。再戦は同じ武器・決着モード・難易度のまま、「設定を変える」で選び直せる。</li>
       <li><b>開始</b> <span class="key">Enter</span>：武器・決着モードの選択画面で押すとデュエルが始まる。</li>
+      <li><b>オンライン対戦</b>：対戦相手で「オンライン対戦」を選ぶと、<b>ルームコード</b>（6文字を相手に伝えて入室してもらう）か<b>ランダムマッチ</b>（待機中の相手と自動で組む）で対戦できる。武器は各自選択、決着モードはホストが決め、両者が準備OKで開始。再戦は両者の同意で同条件（武器は「設定を変える」で変更可）。回線環境によっては接続できないことがある。オンラインでは難易度・解放条件・試合数カウントは無効。</li>
       <li><b>リトライ</b> <span class="key">R</span>：試合中でも決着後でも、同じ武器・決着モード・難易度のまま最初から再戦できる。長押しでは連続して再開しない。</li>
     </ul>
     <p class="rumor" id="rumor" hidden>噂：二本目の剣を抜いた者がいるらしい。盾を構えた最強の剣士も――</p>
@@ -427,10 +479,11 @@
     「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。<br>
     権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。<br>
     アクセス解析（GoatCounter・Cookieなし）を使用しています。<br>
-    音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。
+    音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。<br>
+    オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.10</span>
+    <span id="version-label">ver.11</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -441,6 +494,7 @@
     <button type="button" class="changelog-close" id="changelog-close">閉じる</button>
   </section>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js" integrity="sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena" crossorigin="anonymous"></script>
 <script>
 (function(){
 "use strict";
@@ -453,8 +507,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.10';
+var VERSION='ver.11';
 var CHANGELOG=[
+  {version:'ver.11',text:'オンライン対戦を追加（ルームコード／ランダムマッチ）、バランス調整'},
   {version:'ver.10',text:'アクセス解析（GoatCounter）を追加しました（Cookieなし・画面にカウンタは表示されません）'},
   {version:'ver.9',text:'解放条件を調整'},
   {version:'ver.8',text:'実況でボタン位置がずれる不具合ほか修正'},
@@ -585,12 +640,12 @@ var WEAPONS=[
     sk('ジ・イクリプス','slash',0.76,2.43,27,5,104,170,.70,1.50,{knock:330})]},
  {id:'divine',name:'神聖剣',trait:'直剣＋大盾・鉄壁',unique:true,
   desc:'直剣と大盾を構えるユニークスキル。移動は遅いがパリィの受け付けが最も広く、成功時に相手が長くよろける。通常攻撃は剣→盾打撃の2段。（ディバインソード以外のスキル名は創作名）',
-  reach:112,move:.86,stepSpeed:470,stepTime:.20,stepCd:.58,parryWin:.23,parryStagger:1.05,parryKnock:230,hitKnock:300,blade:84,twoHand:false,shield:true,parryCooldown:1.60,parryWhiffExtra:.20,firstAdjust:1.08,
-  normal:{windup:.16,active:.22,hits:2,dmg:26,dash:300,recHit:.36,recMiss:.50,motion:'slash'},
+  reach:112,move:.90,stepSpeed:490,stepTime:.20,stepCd:.54,parryWin:.23,parryStagger:1.05,parryKnock:230,hitKnock:300,blade:84,twoHand:false,shield:true,parryCooldown:1.45,parryWhiffExtra:.15,firstAdjust:1.08,
+  normal:{windup:.16,active:.22,hits:2,dmg:28,dash:300,recHit:.36,recMiss:.50,motion:'slash'},
   skills:[
-    sk('シールドバッシュ','overhead',0.34,.16,1,82,92,460,.54,.94),
-    sk('ソード＆シールド','slash',0.50,.42,3,34,112,300,.60,1.02),
-    sk('シールドチャージ','thrust',0.50,.22,1,80,120,820,.58,1.00),
+    sk('シールドバッシュ','overhead',0.34,.16,1,86,98,460,.54,.94),
+    sk('ソード＆シールド','slash',0.50,.42,3,36,112,300,.60,1.02),
+    sk('シールドチャージ','thrust',0.50,.22,1,84,120,820,.58,1.00),
     sk('ディバインソード','overhead',0.72,.22,1,128,122,540,.80,1.35,{colorOverride:'#ffd76e'})]}
 ];
 var WEAPON_BY_ID={};
@@ -772,10 +827,29 @@ function visibleWeapons(){
   });
 }
 function cpuDisplayName(){
+  if(net.enabled)return net.peerWeapon?WEAPON_BY_ID[net.peerWeapon].name:'未接続';
   // 神聖剣CPUは開始前は「不明」、カウントダウンで正体表示
   if(cpuWeaponId==='divine'&&phase==='ready')return '不明';
   return WEAPON_BY_ID[cpuWeaponId].name;
 }
+/* ---------- オンライン対戦 ----------
+   マッチングとWebRTCシグナリングはSupabase Realtime（Broadcast/Presence、
+   DB書き込みなし）、試合中はWebRTC DataChannel直接接続。
+   ホスト権威: ホストがシミュレーションし状態を約25Hzで送る。ゲストは
+   入力を送り、状態を補間表示する（ゲスト画面では自分が左になるよう
+   左右を反転して表示）。入力遅延は両者とも約80msにそろえる。 */
+var ONLINE_INPUT_DELAY=80; // ms
+var net={enabled:false,role:null,state:'idle',sb:null,signalCh:null,queueCh:null,
+  myId:'',peerId:null,peerName:'相手',peerWeapon:null,myName:'ゲスト',
+  myReady:false,peerReady:false,pc:null,dc:null,code:null,matchId:null,
+  ping:null,clockOffset:0,guestStatus:'',events:[],snapTimer:0,seq:0,
+  lastSnapAt:0,lastPeerMsgAt:0,helloTimer:null,connectTimer:null,pairTimer:null,
+  pingTimer:null,queueSince:0,pairSentTo:null,pairMatchId:null,offerSent:false,
+  remoteInput:{left:false,right:false},delayedInput:{left:false,right:false},
+  inputQueue:[],snapPrev:null,snapCurr:null,guestEndT:0,leaving:false,
+  statusText:'',dbg:{}};
+net.myId='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+function netConnected(){return net.state==='lobby'||net.state==='fighting';}
 var playerWeaponId='sword';
 var cpuWeaponId=WEAPONS[Math.floor(Math.random()*9)].id; // 通常9武器のみ（神聖剣は抽選で別途）
 var phase='ready'; // ready | count | fight | ended
@@ -883,6 +957,14 @@ var sfx={
   lose:function(){[392,330,262].forEach(function(f,i){tone(f,.3,'triangle',.11,null,i*.16);});}
 };
 
+Object.keys(sfx).forEach(function(name){
+  var orig=sfx[name];
+  sfx[name]=function(arg){
+    if(net.enabled&&net.role==='host')net.events.push({k:'sfx',name:name,arg:arg});
+    return orig(arg);
+  };
+});
+
 /* パリィ成功時のよろけ秒数。反撃確定は通常/単発1回までで、連撃・突進・
    重撃はよろけ明けにステップ/パリィで対応できる長さに抑える。
    反撃専用スキル（クロス・ブロック、予備動作0.10秒）は上限計算に入れない
@@ -899,7 +981,12 @@ function effectiveParryStagger(defWeapon,atkWeapon){
 
 /* ---------- status / HUD / setup rendering ---------- */
 var statusEl=document.getElementById('status');
-function setStatus(html){statusEl.innerHTML=html;}
+/* guestHtml: オンラインでゲスト側に表示する実況（視点を入れ替えた文）。
+   省略時はホストと同じ文をゲストにも送る。 */
+function setStatus(html,guestHtml){
+  statusEl.innerHTML=html;
+  net.guestStatus=(guestHtml!==undefined)?guestHtml:html;
+}
 function hpColor(hp){
   var hue;
   if(mode==='half'||mode==='first'){
@@ -922,9 +1009,17 @@ function updateHUD(){
   document.getElementById('hp-cpu-num').textContent=Math.round(cpu.hp/HP_MAX*100)+'%';
   document.getElementById('timer').textContent=fmtTime(fightTime);
   document.getElementById('mode-now').textContent=MODES[mode].label;
-  document.getElementById('diff-now').textContent='CPU：'+DIFFS[difficulty].label;
+  document.getElementById('diff-now').textContent=net.enabled
+    ?('オンライン'+(net.ping!==null?'・'+net.ping+'ms':''))
+    :('CPU：'+DIFFS[difficulty].label);
+  document.getElementById('player-name-label').textContent=
+    net.enabled?net.myName:'あなた';
+  document.getElementById('cpu-name-label').textContent=
+    net.enabled?net.peerName:'CPU剣士';
   document.getElementById('player-weapon-tag').textContent='（'+WEAPON_BY_ID[playerWeaponId].name+'）';
   document.getElementById('cpu-weapon-tag').textContent='（'+cpuDisplayName()+'）';
+  document.getElementById('online-ping').textContent=
+    (net.enabled&&net.ping!==null)?('ping '+net.ping+'ms・入力遅延 '+ONLINE_INPUT_DELAY+'ms'):'';
   document.getElementById('btn-step').classList.toggle('cooling',player.stepCd>0);
   document.getElementById('btn-parry').classList.toggle('cooling',player.parryCd>0);
 }
@@ -990,8 +1085,9 @@ function renderSetup(){
         '<span class="sk-meta">'+meta+'</span></li>';
     }).join('')+'</ul>';
   document.getElementById('weapon-detail').innerHTML=html;
-  document.getElementById('cpu-weapon-label').innerHTML=
-    'CPUの武器：<b>'+cpuDisplayName()+'</b> <span class="note">（試合ごとにランダム）</span>';
+  document.getElementById('cpu-weapon-label').innerHTML=net.enabled
+    ?('相手の武器：<b>'+cpuDisplayName()+'</b>'+(netConnected()?'':' <span class="note">（接続後に表示）</span>'))
+    :('CPUの武器：<b>'+cpuDisplayName()+'</b> <span class="note">（試合ごとにランダム）</span>');
   var keys=['U','I','O','P'];
   w.skills.forEach(function(s,i){
     var btn=document.getElementById('btn-sk'+(i+1));
@@ -1000,9 +1096,11 @@ function renderSetup(){
     btn.querySelector('small').textContent=roleLabel+'・'+keys[i];
     btn.setAttribute('aria-label',roleLabel+'スキル '+s.name);
   });
-  document.getElementById('start-summary').innerHTML=
-    'あなた：<b>'+w.name+'</b>　CPU：<b>'+cpuDisplayName()+'</b>（'+DIFFS[difficulty].label+'）<br>'+
-    MODES[mode].label+'：'+MODES[mode].desc+'<br>ソードスキルは武器が光ってから踏み込む。外すと大きな硬直が残る。';
+  document.getElementById('start-summary').innerHTML=net.enabled
+    ?('あなた：<b>'+w.name+'</b>　相手：<b>'+cpuDisplayName()+'</b><br>'+
+      MODES[mode].label+'：'+MODES[mode].desc)
+    :('あなた：<b>'+w.name+'</b>　CPU：<b>'+cpuDisplayName()+'</b>（'+DIFFS[difficulty].label+'）<br>'+
+      MODES[mode].label+'：'+MODES[mode].desc+'<br>ソードスキルは武器が光ってから踏み込む。外すと大きな硬直が残る。');
   var panel=document.getElementById('hp-panel');
   panel.className='hp-panel mode-'+mode;
   var halfText=mode==='half'?'白線＝半減ライン':(mode==='first'?'10%一撃／半減で決着':'HP0で決着');
@@ -1010,6 +1108,14 @@ function renderSetup(){
   document.getElementById('cpu-half-label').textContent=halfText;
   document.querySelectorAll('[data-mode]').forEach(function(b){
     b.setAttribute('aria-pressed',b.getAttribute('data-mode')===mode?'true':'false');
+    b.disabled=net.enabled&&net.role==='guest'&&net.state!=='idle';
+  });
+  document.querySelectorAll('[data-diff]').forEach(function(b){
+    b.disabled=net.enabled;
+  });
+  document.querySelectorAll('[data-opponent]').forEach(function(b){
+    b.setAttribute('aria-pressed',
+      (b.getAttribute('data-opponent')==='online')===net.enabled?'true':'false');
   });
   updateHUD();
 }
@@ -1022,11 +1128,23 @@ function setPlayerWeapon(id){
   if(id==='divine'&&unlocks.newDivine){unlocks.newDivine=false;saveUnlocks();}
   if(phase==='ready'){player=makeFighter('player',playerWeaponId);}
   renderSetup();
-  setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。決着モードを選んで「開始する（Enter）」を押してね。');
+  if(net.enabled){
+    if(netConnected()){net.myReady=false;sendDc({t:'weapon',weapon:id});sendDc({t:'ready',ready:false});updateOnlineUI();}
+    setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。'+(netConnected()?'準備OKで開始待ち。':'相手と接続してね。'));
+  }else{
+    setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。決着モードを選んで「開始する（Enter）」を押してね。');
+  }
 }
 function setMode(m){
   if(!MODES[m])return;
+  if(net.enabled&&net.role==='guest'&&net.state!=='idle'){
+    setStatus('決着モードはホストが決めるよ。今は<b>'+MODES[mode].label+'</b>。');
+    renderSetup();return;
+  }
   mode=m; renderSetup();
+  if(net.enabled&&netConnected()){
+    net.myReady=false;sendDc({t:'mode',mode:m});sendDc({t:'ready',ready:false});updateOnlineUI();
+  }
   setStatus('決着モード：<b>'+MODES[m].label+'</b>。'+MODES[m].desc);
 }
 function rollCpuWeapon(){
@@ -1039,6 +1157,7 @@ function rollCpuWeapon(){
 /* パリィ成功時: 片手直剣で1試合に3回決めると二刀流に覚醒する。
    覚醒自体にダメージや確定反撃は付けない（通常のパリィ反撃上限のまま）。 */
 function onParrySuccess(def){
+  if(net.enabled)return; // オンラインでは解放条件は発動しない
   if(!def.isPlayer||autoPlayer||cpuFrozen||phase!=='fight')return;
   if(player.weaponId!=='sword')return;
   playerParryThisMatch++;
@@ -1119,24 +1238,67 @@ function startAction(f,kind,opts){
   }
   return true;
 }
-function playerAction(kind){
+/* heldSign: 押している移動方向（ホスト座標系の絶対方向 -1/0/1） */
+function actFor(f,kind,heldSign){
   if(modalOpen||phase!=='fight')return;
-  if(player.state==='parry'&&player.parryResolved&&(kind==='normal'||kind==='sk0')){
-    player.bufferedAction=kind;return; // counter input buffer after a parry
+  if(f.state==='parry'&&f.parryResolved&&(kind==='normal'||kind==='sk0')){
+    f.bufferedAction=kind;return; // counter input buffer after a parry
   }
-  if((player.state==='hit'||player.state==='recover')&&
+  if((f.state==='hit'||f.state==='recover')&&
      (kind==='step'||kind==='parry')){
-    // escape buffer: lets the player slip out of a long multi-hit
-    player.bufferedAction=kind;
-    player.bufferedDir=(input.right?1:0)-(input.left?1:0);
+    // escape buffer: lets the fighter slip out of a long multi-hit
+    f.bufferedAction=kind;
+    f.bufferedDir=heldSign||0;
     return;
   }
   if(kind==='step'){
-    var d=(input.right?1:0)-(input.left?1:0);
-    startAction(player,'step',{dir:d||(-player.dir)});
+    startAction(f,'step',{dir:heldSign||(-f.dir)});
   }else{
-    startAction(player,kind);
+    startAction(f,kind);
   }
+}
+function playerAction(kind){
+  if(modalOpen||phase!=='fight')return;
+  var held=(input.right?1:0)-(input.left?1:0);
+  if(net.enabled&&net.role==='guest'){
+    // ゲスト画面の左右はホスト座標と反転しているので、ホスト側で反転する
+    sendDc({t:'input-action',kind:kind,held:held,
+      executeAt:Date.now()+ONLINE_INPUT_DELAY+net.clockOffset});
+    return;
+  }
+  if(net.enabled&&net.role==='host'){
+    net.inputQueue.push({type:'action',who:'player',kind:kind,held:held,
+      executeAt:Date.now()+ONLINE_INPUT_DELAY});
+    return;
+  }
+  actFor(player,kind,held);
+}
+/* 移動入力の変化をオンライン側へ反映する（ホストは遅延キュー、ゲストは送信） */
+function onMoveInputChange(){
+  if(!net.enabled)return;
+  if(net.role==='guest'){
+    sendDc({t:'input-move',left:input.left,right:input.right,
+      executeAt:Date.now()+ONLINE_INPUT_DELAY+net.clockOffset});
+  }else if(net.role==='host'){
+    net.inputQueue.push({type:'move',who:'player',left:input.left,right:input.right,
+      executeAt:Date.now()+ONLINE_INPUT_DELAY});
+  }
+}
+function processNetInputs(){
+  if(!net.enabled||net.role!=='host')return;
+  var now=Date.now();
+  net.inputQueue.sort(function(a,b){return a.executeAt-b.executeAt;});
+  while(net.inputQueue.length&&net.inputQueue[0].executeAt<=now){
+    var q=net.inputQueue.shift();
+    if(q.type==='move'){
+      if(q.who==='player'){net.delayedInput.left=q.left;net.delayedInput.right=q.right;}
+      else{net.remoteInput.left=q.left;net.remoteInput.right=q.right;}
+    }else if(q.type==='action'){
+      if(q.who==='player')actFor(player,q.kind,q.held);
+      else actFor(cpu,q.kind,-q.held); // ゲスト画面の左右を反転
+    }
+  }
+  cpu.moveDir=(net.remoteInput.left?1:0)-(net.remoteInput.right?1:0);
 }
 function clearCounterBuffer(f){
   /* パリィ反撃の先行入力（通常/単発）は被弾・よろけで破棄する。
@@ -1158,6 +1320,7 @@ function toStagger(f,dur,knockSpeed){
 
 /* ---------- effects ---------- */
 function burst(x,y,color,n,speed){
+  if(net.enabled&&net.role==='host')net.events.push({k:'burst',x:x,y:y,color:color,n:n,speed:speed});
   if(reduced)n=Math.min(n,6);
   for(var i=0;i<n;i++){
     var a=Math.random()*Math.PI*2,v=(.3+Math.random()*.7)*(speed||260);
@@ -1165,6 +1328,7 @@ function burst(x,y,color,n,speed){
   }
 }
 function floater(x,y,text,color,big){
+  if(net.enabled&&net.role==='host')net.events.push({k:'floater',x:x,y:y,text:text,color:color,big:!!big});
   floaters.push({x:x,y:y,text:text,color:color,t:0,big:!!big});
 }
 
@@ -1219,7 +1383,12 @@ function resolveHits(){
     var contactX=(atk.x+def.x)/2,contactY=GROUND-108;
     if(ev.type==='evade'){
       floater(def.x,GROUND-176,'回避','#9fd8ff');
-      if(atk.isPlayer&&!autoPlayer)setStatus('ステップでかわされた！<span class="warn">硬直に注意。</span>');
+      if(!autoPlayer){
+        if(atk.isPlayer)setStatus('ステップでかわされた！<span class="warn">硬直に注意。</span>',
+          '<b>ステップでかわした！</b>硬直を攻めるチャンス。');
+        else if(net.enabled)setStatus('<b>ステップでかわした！</b>硬直を攻めるチャンス。',
+          'ステップでかわされた！<span class="warn">硬直に注意。</span>');
+      }
     }else if(ev.type==='parry'){
       def.parryResolved=true;
       def.parryVsNormal=ev.spec.kind==='normal';
@@ -1253,8 +1422,10 @@ function resolveHits(){
       floater(def.x,GROUND-186,'パリィ！','#ffe27a',true);
       sfx.parry(); shake=Math.max(shake,reduced?0:3);
       if(!autoPlayer){
-        if(def.isPlayer)setStatus('<b>パリィ成功！</b>相手がよろけた。今が反撃の隙！');
-        else setStatus('<span class="warn">パリィされた！</span>よろけて反撃を受ける…');
+        if(def.isPlayer)setStatus('<b>パリィ成功！</b>相手がよろけた。今が反撃の隙！',
+          '<span class="warn">パリィされた！</span>よろけて反撃を受ける…');
+        else setStatus('<span class="warn">パリィされた！</span>よろけて反撃を受ける…',
+          '<b>パリィ成功！</b>相手がよろけた。今が反撃の隙！');
       }
       onParrySuccess(def);
     }else if(ev.type==='counter'){
@@ -1277,8 +1448,10 @@ function resolveHits(){
         knock:cdw.hitKnock,special:null,armor:false,pierceHitInvuln:true};
       startAction(def,'sk1',{force:true,spec:counterSpec});
       if(!autoPlayer){
-        if(def.isPlayer)setStatus('<b>クロス・ブロック！</b>受けて反撃する。');
-        else setStatus('<span class="warn">クロス・ブロックされた！</span>');
+        if(def.isPlayer)setStatus('<b>クロス・ブロック！</b>受けて反撃する。',
+          '<span class="warn">クロス・ブロックされた！</span>');
+        else setStatus('<span class="warn">クロス・ブロックされた！</span>',
+          '<b>クロス・ブロック！</b>受けて反撃する。');
       }
     }else{
       cleanHits.push(ev);
@@ -1360,9 +1533,14 @@ function resolveHits(){
       }
       if(wasStaggered)def.invuln=Math.max(def.invuln,.3); // one counter hit only, no multi-hit pile-up
       if(!autoPlayer){
-        if(interrupted&&def.isPlayer)setStatus('<span class="warn">予備動作を潰された！</span>');
-        else if(interrupted)setStatus('<b>予備動作を潰した！</b>');
-        else if(atk.isPlayer&&ev.skill)setStatus('<b>'+ev.spec.label+'命中！</b>短い硬直のあと追撃を狙える。');
+        if(interrupted&&def.isPlayer)setStatus('<span class="warn">予備動作を潰された！</span>',
+          '<b>予備動作を潰した！</b>');
+        else if(interrupted)setStatus('<b>予備動作を潰した！</b>',
+          '<span class="warn">予備動作を潰された！</span>');
+        else if(atk.isPlayer&&ev.skill)setStatus('<b>'+ev.spec.label+'命中！</b>短い硬直のあと追撃を狙える。',
+          '<span class="warn">'+ev.spec.label+'を受けた！</span>');
+        else if(net.enabled&&ev.skill)setStatus('<span class="warn">'+ev.spec.label+'を受けた！</span>',
+          '<b>'+ev.spec.label+'命中！</b>短い硬直のあと追撃を狙える。');
       }
     }
   });
@@ -1391,7 +1569,7 @@ function checkEnd(cleanHits){
   phase='ended'; endT=0;
   resultReason={player:pReason,cpu:cReason};
   result=pDown&&cDown?'draw':(cDown?'win':'lose');
-  if(!autoPlayer&&!cpuFrozen){
+  if(!autoPlayer&&!cpuFrozen&&!net.enabled){
     unlocks.matches++;
     if(cpuWeaponId==='divine'){
       unlocks.strongSinceDivine=0;
@@ -1417,29 +1595,40 @@ function showResult(){
   var title=document.getElementById('result-title'),sub=document.getElementById('result-sub');
   var pw=WEAPON_BY_ID[playerWeaponId].name,cw=WEAPON_BY_ID[cpuWeaponId].name;
   var head=MODES[mode].label+'・'+pw+' vs '+cw+'・'+fmtTime(fightTime)+'。';
+  var oppName=net.enabled?'相手':'CPU';
   var reasonText={
     strikeWin:'最大HPの10%以上の一撃を入れた（初撃決着）。',
-    halfWin:'CPUのHPを半分以下にした（半減）。',
-    fullWin:'CPUのHPを0にした（全損）。',
+    halfWin:oppName+'のHPを半分以下にした（半減）。',
+    fullWin:oppName+'のHPを0にした（全損）。',
     strikeLose:'最大HPの10%以上の一撃を受けた（初撃決着）。',
     halfLose:'あなたのHPが半分以下になった（半減）。',
     fullLose:'あなたのHPが0になった（全損）。'
   };
-  var r=resultReason||{};
-  if(result==='win'){title.textContent='勝利';title.className='big result-win';
+  /* result/resultReasonはホスト視点。ゲストは勝敗と理由を入れ替える */
+  var myResult=result,r=resultReason||{};
+  if(net.enabled&&net.role==='guest'){
+    myResult=result==='win'?'lose':(result==='lose'?'win':'draw');
+    r={player:(resultReason||{}).cpu,cpu:(resultReason||{}).player};
+  }
+  if(myResult==='win'){title.textContent='勝利';title.className='big result-win';
     sub.textContent=head+reasonText[(r.cpu||'half')+'Win'];}
-  else if(result==='lose'){title.textContent='敗北';title.className='big result-lose';
+  else if(myResult==='lose'){title.textContent='敗北';title.className='big result-lose';
     sub.textContent=head+reasonText[(r.player||'half')+'Lose'];}
   else{title.textContent='引き分け';title.className='big result-draw';
     var label={strike:'10%以上の一撃',half:'HP半減',full:'HP全損'};
     sub.textContent=head+'同時に決着条件を満たした（あなた：'+(label[r.cpu]||'—')+
-      '／CPU：'+(label[r.player]||'—')+'）。';}
+      '／'+oppName+'：'+(label[r.player]||'—')+'）。';}
   if(divineJustUnlocked){
     sub.textContent+=' ユニークスキル習得：神聖剣！武器選択に追加された。';
     sfx.win();
   }
   document.getElementById('result-overlay').hidden=false;
-  setStatus('再戦は同じ武器・決着モード・難易度（<b>R</b>キーでも可）。「設定を変える」で選び直せる。');
+  document.getElementById('result-leave-btn').hidden=!net.enabled;
+  if(net.enabled){
+    setStatus('再戦は両者の同意で同条件（<b>R</b>キーでも可）。武器を変えるなら「設定を変える」。');
+  }else{
+    setStatus('再戦は同じ武器・決着モード・難易度（<b>R</b>キーでも可）。「設定を変える」で選び直せる。');
+  }
 }
 
 /* ---------- AI (CPU, and player side only for balance simulation) ---------- */
@@ -1755,11 +1944,15 @@ function updateFighter(f,dt){
   if(f.invuln>0)f.invuln-=dt;
   if(f.flash>0)f.flash-=dt;
   var w=weaponOf(f);
-  var speed=238*w.move*(f.isPlayer&&!autoPlayer?1:DIFFS[difficulty].speed);
+  var speed=238*w.move*((f.isPlayer&&!autoPlayer)||net.enabled?1:DIFFS[difficulty].speed);
   f.vx=0;
 
   if(f.state==='idle'||f.state==='move'){
-    var d=(f.isPlayer&&!autoPlayer)?((input.right?1:0)-(input.left?1:0)):f.moveDir;
+    var d;
+    if(f.isPlayer&&!autoPlayer){
+      var src=(net.enabled&&net.role==='host')?net.delayedInput:input;
+      d=(src.right?1:0)-(src.left?1:0);
+    }else d=f.moveDir;
     if(phase!=='fight')d=0;
     f.state=d!==0?'move':'idle';
     f.vx=d*speed;
@@ -1800,8 +1993,10 @@ function updateFighter(f,dt){
       var missed=s.skill&&!f.landed;
       f.state='idle';f.action=null;f.spec=null;f.t=0;f.swungSound=false;
       if(!autoPlayer){
-        if(missed&&f.isPlayer)setStatus('<span class="warn">'+s.label+'を外した！大きな硬直…</span>');
-        else if(missed)setStatus('<b>CPUの'+s.label+'が空振り！</b>硬直を攻めるチャンス。');
+        if(missed&&f.isPlayer)setStatus('<span class="warn">'+s.label+'を外した！大きな硬直…</span>',
+          '<b>相手の'+s.label+'が空振り！</b>硬直を攻めるチャンス。');
+        else if(missed)setStatus('<b>'+(net.enabled?'相手':'CPU')+'の'+s.label+'が空振り！</b>硬直を攻めるチャンス。',
+          '<span class="warn">'+s.label+'を外した！大きな硬直…</span>');
       }
     }
   }else if(f.state==='parry'){
@@ -1897,6 +2092,20 @@ function update(dt){
   floaters=floaters.filter(function(p){p.t+=dt;p.y-=44*dt;return p.t<.95;});
   afterimages=afterimages.filter(function(a){a.t+=dt;return a.t<.22;});
 
+  if(net.enabled&&net.role==='guest'&&netConnected()){
+    guestUpdate(dt);
+    updateHUD();
+    return; // ゲストはシミュレーションせず、受信状態を補間表示する
+  }
+  if(net.enabled&&net.role==='host'&&netConnected()){
+    processNetInputs();
+    if((phase==='fight'||phase==='count')&&net.lastPeerMsgAt&&
+       Date.now()-net.lastPeerMsgAt>7000){
+      handlePeerDisconnect('相手との通信が途切れました。');
+      return;
+    }
+  }
+
   if(phase==='count'){
     countT-=dt;
     var n=Math.ceil(countT);
@@ -1911,7 +2120,7 @@ function update(dt){
   }else if(phase==='fight'){
     fightTime+=dt;
     if(autoPlayer)updateAIFor(player,cpu,DIFFS.normal,dt);
-    if(!cpuFrozen)updateAIFor(cpu,player,DIFFS[difficulty],dt);
+    if(!cpuFrozen&&!net.enabled)updateAIFor(cpu,player,DIFFS[difficulty],dt);
   }else if(phase==='ended'){
     endT+=dt;
     if(endT>.95&&!autoPlayer&&document.getElementById('result-overlay').hidden)showResult();
@@ -1920,6 +2129,11 @@ function update(dt){
   updateFighter(cpu,dt);
   separate();
   if(phase==='fight')resolveHits();
+  if(net.enabled&&net.role==='host'&&netConnected()&&
+     (phase==='count'||phase==='fight'||phase==='ended')){
+    net.snapTimer+=dt;
+    if(net.snapTimer>=1/25){net.snapTimer=0;sendSnapshot();}
+  }
   updateHUD();
 }
 
@@ -2286,7 +2500,7 @@ function draw(){
     drawFighter(fake,a.color);
   });
   drawFighter(player);
-  if(phase==='ready'&&cpu.weaponId==='divine'){
+  if(phase==='ready'&&cpu.weaponId==='divine'&&!net.enabled){
     var masked=makeFighter('cpu','sword'); // 開始前は大盾の姿を見せない
     masked.x=cpu.x;masked.dir=cpu.dir;
     drawFighter(masked);
@@ -2319,9 +2533,13 @@ function resetFighters(){
   document.getElementById('awaken-overlay').hidden=true;
   input.left=input.right=false;
   document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+  net.inputQueue=[];net.events=[];
+  net.delayedInput={left:false,right:false};
+  net.remoteInput={left:false,right:false};
 }
 function startDuel(){
   if(modalOpen)return;
+  if(net.enabled){toggleOnlineReady();return;}
   audio(); // unlock audio on the user's tap
   var fromReady=phase==='ready';
   difficulty=pendingDifficulty;
@@ -2357,14 +2575,20 @@ function toReady(rerollCpu){
   divineUnlockEligible=false; // 「最初から」「設定を変える」で今回の出現は終了
   difficulty=pendingDifficulty;
   syncDifficultyUI();
-  if(rerollCpu)rollCpuWeapon();
+  if(rerollCpu&&!net.enabled)rollCpuWeapon();
   resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
   document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=false;
+  document.getElementById('start-overlay').hidden=net.enabled;
   renderSetup();
-  setStatus('武器と決着モードを選んで「開始する（Enter）」を押してね。CPUの武器は'+cpuDisplayName()+'。');
+  if(net.enabled){
+    setStatus(netConnected()
+      ?'武器を選んで「準備OK」を押してね。相手：<b>'+net.peerName+'</b>（'+cpuDisplayName()+'）。'
+      :'ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。');
+  }else{
+    setStatus('武器と決着モードを選んで「開始する（Enter）」を押してね。CPUの武器は'+cpuDisplayName()+'。');
+  }
   updateHUD();
 }
 function syncDifficultyUI(){
@@ -2395,12 +2619,22 @@ document.querySelectorAll('[data-mode]').forEach(function(b){
 document.getElementById('start-btn').addEventListener('click',startDuel);
 document.getElementById('rematch-btn').addEventListener('click',startDuel); // same weapon/mode/difficulty/CPU weapon
 document.getElementById('restart-btn').addEventListener('click',function(){
+  if(net.enabled){leaveOnline('退出しました。CPU戦に戻るよ。');return;}
   if(phase==='ready')startDuel();else toReady(true);
 });
 document.getElementById('result-setup-btn').addEventListener('click',function(){
+  if(net.enabled){onlineToLobby();return;}
   toReady(true);
   var sel=document.querySelector('[data-weapon="'+playerWeaponId+'"]');
   if(sel)sel.focus();
+});
+document.getElementById('result-leave-btn').addEventListener('click',function(){
+  leaveOnline('退出しました。CPU戦に戻るよ。');
+});
+document.querySelectorAll('[data-opponent]').forEach(function(b){
+  b.addEventListener('click',function(){
+    setOpponentMode(b.getAttribute('data-opponent'));
+  });
 });
 document.getElementById('mute-btn').addEventListener('click',function(){
   muted=!muted;
@@ -2414,20 +2648,37 @@ var KEYMAP={KeyJ:'normal',KeyK:'parry',KeyL:'step',
             KeyU:'sk0',KeyI:'sk1',KeyO:'sk2',KeyP:'sk3',
             Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
 function clearInputs(){
+  var changed=input.left||input.right;
   input.left=input.right=false;
   document.querySelectorAll('.ctl.held').forEach(function(b){b.classList.remove('held');});
+  if(changed)onMoveInputChange();
 }
 window.addEventListener('keydown',function(e){
   if(modalOpen)return; // モーダル中はEnter/R/操作キーを無効化（Esc・閉じるは有効）
-  if(e.code==='ArrowLeft'||e.code==='KeyA'){input.left=true;e.preventDefault();}
-  else if(e.code==='ArrowRight'||e.code==='KeyD'){input.right=true;e.preventDefault();}
+  var tag=e.target&&e.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return; // 表示名・コード入力中はゲーム操作にしない
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){
+    if(!input.left){input.left=true;onMoveInputChange();}
+    e.preventDefault();
+  }
+  else if(e.code==='ArrowRight'||e.code==='KeyD'){
+    if(!input.right){input.right=true;onMoveInputChange();}
+    e.preventDefault();
+  }
   else if(KEYMAP[e.code]&&!e.repeat){playerAction(KEYMAP[e.code]);}
   else if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    if(net.enabled){
+      if(phase==='ended'){e.preventDefault();setOnlineReady(true);}
+      return;
+    }
     // Retry shortcut: same weapons / mode / difficulty, from the countdown.
     // Only during a fight or after it ends; the countdown phase that follows
     // ignores further R presses, and key-repeat (long press) is ignored too,
     // so holding or mashing R cannot restart over and over.
     if(phase==='fight'||phase==='ended'){e.preventDefault();startDuel();}
+  }
+  else if(e.code==='Enter'&&net.enabled&&netConnected()&&phase==='ready'){
+    e.preventDefault();toggleOnlineReady();
   }
   else if(e.code==='Enter'&&phase==='ready'){
     // Start shortcut (ready phase only). preventDefault stops the focused
@@ -2437,8 +2688,12 @@ window.addEventListener('keydown',function(e){
   }
 });
 window.addEventListener('keyup',function(e){
-  if(e.code==='ArrowLeft'||e.code==='KeyA')input.left=false;
-  if(e.code==='ArrowRight'||e.code==='KeyD')input.right=false;
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){
+    if(input.left){input.left=false;onMoveInputChange();}
+  }
+  if(e.code==='ArrowRight'||e.code==='KeyD'){
+    if(input.right){input.right=false;onMoveInputChange();}
+  }
 });
 window.addEventListener('blur',clearInputs);
 document.addEventListener('visibilitychange',function(){
@@ -2446,9 +2701,14 @@ document.addEventListener('visibilitychange',function(){
 });
 function bindHold(id,prop){
   var el=document.getElementById(id);
-  function on(e){e.preventDefault();if(modalOpen)return;input[prop]=true;el.classList.add('held');
+  function on(e){e.preventDefault();if(modalOpen)return;
+    if(!input[prop]){input[prop]=true;onMoveInputChange();}
+    el.classList.add('held');
     try{el.setPointerCapture(e.pointerId);}catch(err){}}
-  function off(){input[prop]=false;el.classList.remove('held');}
+  function off(){
+    if(input[prop]){input[prop]=false;onMoveInputChange();}
+    el.classList.remove('held');
+  }
   el.addEventListener('pointerdown',on);
   el.addEventListener('pointerup',off);
   el.addEventListener('pointercancel',off);
@@ -2470,6 +2730,722 @@ bindHold('btn-left','left');bindHold('btn-right','right');
 bindAction('btn-normal','normal');bindAction('btn-parry','parry');bindAction('btn-step','step');
 bindAction('btn-sk1','sk0');bindAction('btn-sk2','sk1');
 bindAction('btn-sk3','sk2');bindAction('btn-sk4','sk3');
+
+/* ---------- オンライン対戦の実装 ---------- */
+var SUPABASE_URL='https://jpnfmzkdgpnejctemvzl.supabase.co';
+var SUPABASE_KEY='sb_publishable_4CHmpgspxmcuqLeD3sWlmA_QC-6xmiS';
+/* 相手から受信した実況HTMLは、自前の<b>と<span class="warn">だけを許可し
+   それ以外はすべてエスケープする（悪意あるホストからの注入防止） */
+function sanitizeStatusHtml(html){
+  return escapeHtml(html)
+    .replace(/&lt;b&gt;/g,'<b>').replace(/&lt;\/b&gt;/g,'</b>')
+    .replace(/&lt;span class=&quot;warn&quot;&gt;/g,'<span class="warn">')
+    .replace(/&lt;\/span&gt;/g,'</span>');
+}
+function escapeHtml(t){
+  return String(t).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function sanitizeName(v){
+  var n=String(v||'').trim().slice(0,8);
+  return n||'ゲスト';
+}
+function readMyName(){
+  net.myName=sanitizeName(document.getElementById('online-name').value);
+  return net.myName;
+}
+function ensureSb(){
+  if(net.sb)return net.sb;
+  if(!window.supabase||!window.supabase.createClient)return null;
+  net.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    auth:{persistSession:false,autoRefreshToken:false},
+    realtime:{params:{eventsPerSecond:30}}
+  });
+  return net.sb;
+}
+function updateOnlineUI(){
+  var panel=document.getElementById('online-panel');
+  panel.hidden=!net.enabled;
+  var st=document.getElementById('online-status');
+  var peerInfo=escapeHtml(net.peerName)+'（'+escapeHtml(cpuDisplayName())+'）';
+  var text='';
+  if(net.state==='waiting-room'){
+    text='ルームコード <span class="code">'+escapeHtml(net.code||'')+'</span><br>相手の入室待ち…このコードを伝えてね。';
+  }else if(net.state==='joining'){
+    text='ルームに入室中…';
+  }else if(net.state==='queue'){
+    text='ランダムマッチ待機中…相手を探してる。';
+  }else if(net.state==='connecting'){
+    text='相手が見つかった。接続中…';
+  }else if(net.state==='lobby'){
+    text='接続済み。相手：<b>'+peerInfo+'</b>。'+
+      (net.peerReady?'相手は準備OK。':'相手の準備待ち。')+
+      (net.myReady?'あなたは準備OK。':'武器を確認して「準備OK」を押してね。');
+  }else if(net.state==='fighting'){
+    text='対戦中。相手：<b>'+peerInfo+'</b>'+(net.ping!==null?'・ping '+net.ping+'ms':'');
+  }else{
+    text=net.statusText||'ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。';
+  }
+  st.innerHTML=text;
+  var idle=net.state==='idle';
+  document.getElementById('online-create-btn').disabled=!idle;
+  document.getElementById('online-join-btn').disabled=!idle;
+  document.getElementById('online-random-btn').disabled=!idle;
+  document.getElementById('online-code-input').disabled=!idle;
+  document.getElementById('online-cancel-btn').hidden=
+    !(net.state==='waiting-room'||net.state==='joining'||
+      net.state==='queue'||net.state==='connecting');
+  document.getElementById('online-leave-btn').hidden=idle;
+  var readyBtn=document.getElementById('online-ready-btn');
+  readyBtn.hidden=!(netConnected()&&phase==='ready');
+  readyBtn.textContent=net.myReady?'準備OKを取り消す（相手待ち）':'準備OK';
+  document.getElementById('restart-btn').textContent=net.enabled?'退出':'最初から';
+  updateHUD();
+}
+function clearNetTimers(){
+  ['helloTimer','connectTimer','pairTimer','pingTimer','joinTimer'].forEach(function(k){
+    if(net[k]){clearInterval(net[k]);clearTimeout(net[k]);net[k]=null;}
+  });
+}
+function cleanupConnection(){
+  clearNetTimers();
+  net.leaving=true;
+  if(net.dc){try{net.dc.close();}catch(e){} net.dc=null;}
+  if(net.pc){try{net.pc.close();}catch(e){} net.pc=null;}
+  if(net.sb){
+    if(net.signalCh){try{net.sb.removeChannel(net.signalCh);}catch(e){} net.signalCh=null;}
+    if(net.queueCh){try{net.sb.removeChannel(net.queueCh);}catch(e){} net.queueCh=null;}
+  }
+  net.role=null;net.state='idle';net.peerId=null;net.peerName='相手';
+  net.peerWeapon=null;net.myReady=false;net.peerReady=false;net.code=null;
+  net.matchId=null;net.ping=null;net.clockOffset=0;net.offerSent=false;
+  net.pairSentTo=null;net.pairMatchId=null;net.inputQueue=[];net.events=[];
+  net.snapPrev=null;net.snapCurr=null;net.pendingCandidates=[];
+  net.leaving=false;
+}
+function leaveOnline(msg){
+  if(net.dc&&net.dc.readyState==='open')sendDc({t:'bye'});
+  cleanupConnection();
+  net.enabled=false;net.statusText='';
+  toReady(true);
+  if(msg)setStatus(escapeHtml(msg));
+  updateOnlineUI();
+}
+function handlePeerDisconnect(msg){
+  if(net.state==='idle')return;
+  cleanupConnection();
+  net.enabled=false;net.statusText='';
+  toReady(true);
+  setStatus('<span class="warn">'+escapeHtml(msg)+'</span>CPU戦に戻ったよ。オンライン対戦から入り直せる。');
+  updateOnlineUI();
+}
+function failOnline(msg){
+  cleanupConnection();
+  phase='ready';
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  resetFighters();renderSetup();
+  net.statusText=msg;
+  setStatus('<span class="warn">'+escapeHtml(msg)+'</span>');
+  updateOnlineUI();
+}
+function cancelOnline(){
+  cleanupConnection();
+  net.statusText='キャンセルしました。';
+  phase='ready';
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('start-overlay').hidden=true;
+  resetFighters();renderSetup();
+  setStatus('キャンセルしました。');
+  updateOnlineUI();
+}
+function setOpponentMode(which){
+  if(which==='online'){
+    if(net.enabled)return;
+    net.enabled=true;net.statusText='';
+    phase='ready';
+    document.getElementById('setup-panel').hidden=false;
+    document.getElementById('result-overlay').hidden=true;
+    document.getElementById('count-overlay').hidden=true;
+    document.getElementById('start-overlay').hidden=true;
+    resetFighters();renderSetup();
+    setStatus('オンライン対戦：ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。');
+    updateOnlineUI();
+  }else{
+    if(!net.enabled)return;
+    leaveOnline('CPU戦に戻ったよ。');
+  }
+}
+function sendDc(obj){
+  if(net.dc&&net.dc.readyState==='open'){
+    try{net.dc.send(JSON.stringify(obj));}catch(e){}
+  }
+}
+function setOnlineReady(v){
+  if(!netConnected())return;
+  net.myReady=!!v;
+  sendDc({t:'ready',ready:net.myReady});
+  updateOnlineUI();
+  if(net.role==='host'&&net.myReady&&net.peerReady)startOnlineDuel();
+  else if(net.myReady)setStatus('準備OK。相手の準備を待ってる…');
+}
+function toggleOnlineReady(){
+  if(!netConnected()){setStatus('まずは相手と接続してね。');return;}
+  if(phase==='ended'){setOnlineReady(true);return;}
+  if(phase==='ready')setOnlineReady(!net.myReady);
+}
+function onlineToLobby(){
+  if(!netConnected())return;
+  net.state='lobby';net.myReady=false;
+  sendDc({t:'ready',ready:false});
+  sendDc({t:'lobby'});
+  phase='ready';
+  resetFighters();
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  renderSetup();
+  setStatus('武器を選んで「準備OK」を押してね。相手：<b>'+escapeHtml(net.peerName)+'</b>（'+escapeHtml(cpuDisplayName())+'）。');
+  updateOnlineUI();
+}
+function startOnlineDuel(){
+  if(net.role!=='host'||!netConnected())return;
+  if(phase==='count'||phase==='fight')return;
+  audio();
+  net.state='fighting';net.myReady=false;net.peerReady=false;
+  divineUnlockEligible=false;
+  resetFighters();
+  document.getElementById('setup-panel').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=false;
+  document.getElementById('count-sub').textContent=
+    net.myName+'（'+WEAPON_BY_ID[playerWeaponId].name+'） vs '+
+    net.peerName+'（'+WEAPON_BY_ID[cpuWeaponId].name+'）・'+MODES[mode].label;
+  phase='count';countT=3.0;countShown=0;
+  document.getElementById('count-num').textContent='3';
+  setStatus('カウントダウン中…構えて。');
+  sendDc({t:'start',mode:mode,hostWeapon:playerWeaponId,guestWeapon:cpuWeaponId,
+    hostName:net.myName,guestName:net.peerName});
+  net.snapTimer=0;sendSnapshot();
+  renderSetup();updateHUD();updateOnlineUI();
+  var hp=document.getElementById('hp-panel');
+  if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+}
+function fighterSnap(f){
+  return {x:Math.round(f.x*10)/10,hp:f.hp,state:f.state,action:f.action,
+    t:Math.round(f.t*1000)/1000,weaponId:f.weaponId,moveDir:f.moveDir,
+    walkPhase:f.walkPhase,flash:f.flash,stepDir:f.stepDir,stepCd:f.stepCd,
+    parryCd:f.parryCd,hitDur:f.hitDur,landed:f.landed,
+    parryResolved:f.parryResolved,spec:f.spec};
+}
+function sendSnapshot(){
+  if(net.role!=='host')return;
+  net.seq++;
+  sendDc({t:'state',seq:net.seq,phase:phase,countT:countT,fightTime:fightTime,
+    mode:mode,result:result,resultReason:resultReason,shake:shake,
+    status:net.guestStatus,events:net.events,
+    p:fighterSnap(player),c:fighterSnap(cpu)});
+  net.events=[];
+}
+function applyFighterSnap(view,snap){
+  view.hp=snap.hp;view.state=snap.state;view.action=snap.action;
+  view.t=snap.t;view.weaponId=snap.weaponId;view.moveDir=-snap.moveDir;
+  view.walkPhase=snap.walkPhase;view.flash=snap.flash;
+  view.stepDir=-snap.stepDir;view.stepCd=snap.stepCd;view.parryCd=snap.parryCd;
+  view.hitDur=snap.hitDur;view.landed=snap.landed;
+  view.parryResolved=snap.parryResolved;view.spec=snap.spec;
+}
+function applySnapshot(msg){
+  if(net.snapCurr&&msg.seq<=net.snapCurr.msg.seq)return;
+  var prevPhase=phase;
+  net.snapPrev=net.snapCurr;
+  net.snapCurr={msg:msg,at:performance.now()};
+  net.lastSnapAt=Date.now();
+  phase=msg.phase;countT=msg.countT;fightTime=msg.fightTime;mode=msg.mode;
+  result=msg.result;resultReason=msg.resultReason;shake=msg.shake||0;
+  applyFighterSnap(player,msg.c); // ゲスト自身（右側の選手）を左に表示
+  applyFighterSnap(cpu,msg.p);
+  player.dir=1;cpu.dir=-1;
+  if(msg.status){
+    var safeStatus=sanitizeStatusHtml(msg.status);
+    if(statusEl.innerHTML!==safeStatus)statusEl.innerHTML=safeStatus;
+  }
+  (msg.events||[]).forEach(function(ev){
+    if(ev.k==='burst')burst(W-ev.x,ev.y,ev.color,ev.n,ev.speed);
+    else if(ev.k==='floater')floater(W-ev.x,ev.y,ev.text,ev.color,ev.big);
+    else if(ev.k==='sfx'&&sfx[ev.name])sfx[ev.name](ev.arg);
+  });
+  if(mode!==net._snapMode||cpuWeaponId!==net._snapCpuWeapon){
+    net._snapMode=mode;net._snapCpuWeapon=cpuWeaponId;renderSetup();
+  }
+  if(phase==='count'||phase==='fight'){
+    net.state='fighting';
+    document.getElementById('setup-panel').hidden=true;
+    document.getElementById('start-overlay').hidden=true;
+    document.getElementById('result-overlay').hidden=true;
+    document.getElementById('count-overlay').hidden=phase!=='count';
+    if(phase==='count'){
+      document.getElementById('count-num').textContent=Math.max(1,Math.ceil(countT));
+      document.getElementById('count-sub').textContent=
+        net.myName+'（'+WEAPON_BY_ID[playerWeaponId].name+'） vs '+
+        net.peerName+'（'+WEAPON_BY_ID[cpuWeaponId].name+'）・'+MODES[mode].label;
+    }
+  }else if(phase==='ended'){
+    document.getElementById('count-overlay').hidden=true;
+    if(prevPhase!=='ended')net.guestEndT=0;
+  }
+}
+function guestUpdate(dt){
+  if((phase==='count'||phase==='fight')&&net.lastSnapAt&&
+     Date.now()-net.lastSnapAt>5000){
+    handlePeerDisconnect('相手との通信が途切れました。');
+    return;
+  }
+  player.t+=dt;cpu.t+=dt;
+  if(player.flash>0)player.flash-=dt;
+  if(cpu.flash>0)cpu.flash-=dt;
+  var curr=net.snapCurr,prev=net.snapPrev;
+  if(curr){
+    var renderAt=performance.now()-70;
+    var px,cx;
+    if(prev&&curr.at>prev.at&&renderAt>prev.at){
+      var a=Math.min(1,(renderAt-prev.at)/(curr.at-prev.at));
+      px=prev.msg.c.x+(curr.msg.c.x-prev.msg.c.x)*a;
+      cx=prev.msg.p.x+(curr.msg.p.x-prev.msg.p.x)*a;
+    }else{
+      px=curr.msg.c.x;cx=curr.msg.p.x;
+    }
+    player.x=W-px;cpu.x=W-cx;
+    if(phase==='count'){
+      document.getElementById('count-num').textContent=
+        Math.max(1,Math.ceil(countT));
+    }
+  }
+  if(phase==='ended'){
+    net.guestEndT+=dt;
+    if(net.guestEndT>.95&&document.getElementById('result-overlay').hidden)
+      showResult();
+  }
+}
+function handleDcMessage(msg){
+  net.lastPeerMsgAt=Date.now();
+  if(msg.t==='info'){
+    net.peerName=sanitizeName(msg.name);
+    if(WEAPON_BY_ID[msg.weapon]){
+      net.peerWeapon=msg.weapon;cpuWeaponId=msg.weapon;
+      if(phase==='ready')cpu=makeFighter('cpu',cpuWeaponId);
+    }
+    if(net.role==='guest'&&MODES[msg.mode])mode=msg.mode;
+    renderSetup();updateOnlineUI();
+  }else if(msg.t==='weapon'){
+    if(WEAPON_BY_ID[msg.weapon]){
+      net.peerWeapon=msg.weapon;cpuWeaponId=msg.weapon;net.peerReady=false;
+      if(phase==='ready')cpu=makeFighter('cpu',cpuWeaponId);
+      renderSetup();updateOnlineUI();
+      setStatus('相手が武器を<b>'+escapeHtml(WEAPON_BY_ID[msg.weapon].name)+'</b>に変えた。');
+    }
+  }else if(msg.t==='mode'){
+    if(net.role==='guest'&&MODES[msg.mode]){
+      mode=msg.mode;net.peerReady=false;renderSetup();updateOnlineUI();
+      setStatus('決着モードは<b>'+MODES[mode].label+'</b>（ホスト選択）。');
+    }
+  }else if(msg.t==='ready'){
+    net.peerReady=!!msg.ready;
+    updateOnlineUI();
+    if(net.role==='host'&&net.myReady&&net.peerReady)startOnlineDuel();
+    else if(net.peerReady)setStatus('相手は準備OK。'+(net.myReady?'開始するよ。':'「準備OK」で開始。'));
+  }else if(msg.t==='lobby'){
+    net.peerReady=false;updateOnlineUI();
+  }else if(msg.t==='start'){
+    if(net.role==='guest'){
+      mode=msg.mode;net.peerName=sanitizeName(msg.hostName);
+      net.peerWeapon=msg.hostWeapon;cpuWeaponId=msg.hostWeapon;
+      net.state='fighting';net.myReady=false;net.peerReady=false;
+      net.snapPrev=null;net.snapCurr=null;net.guestEndT=0;
+      net.lastSnapAt=Date.now();
+      resetFighters();
+      document.getElementById('setup-panel').hidden=true;
+      document.getElementById('start-overlay').hidden=true;
+      document.getElementById('result-overlay').hidden=true;
+      document.getElementById('count-overlay').hidden=false;
+      phase='count';countT=3.0;
+      setStatus('カウントダウン中…構えて。');
+      renderSetup();updateOnlineUI();
+      var hp=document.getElementById('hp-panel');
+      if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+    }
+  }else if(msg.t==='state'){
+    if(net.role==='guest')applySnapshot(msg);
+  }else if(msg.t==='input-action'){
+    if(net.role==='host'){
+      var now=Date.now();
+      net.inputQueue.push({type:'action',who:'cpu',kind:msg.kind,held:msg.held||0,
+        executeAt:Math.max(now,Math.min(now+300,msg.executeAt||now))});
+    }
+  }else if(msg.t==='input-move'){
+    if(net.role==='host'){
+      var now2=Date.now();
+      net.inputQueue.push({type:'move',who:'cpu',left:!!msg.left,right:!!msg.right,
+        executeAt:Math.max(now2,Math.min(now2+300,msg.executeAt||now2))});
+    }
+  }else if(msg.t==='ping'){
+    sendDc({t:'pong',ts:msg.ts,hostTs:Date.now()});
+  }else if(msg.t==='pong'){
+    var now3=Date.now();
+    net.ping=Math.max(0,Math.round(now3-msg.ts));
+    if(net.role==='guest'&&msg.hostTs)
+      net.clockOffset=msg.hostTs-(msg.ts+now3)/2;
+    updateHUD();
+  }else if(msg.t==='bye'){
+    handlePeerDisconnect('相手が退出しました。');
+  }
+}
+function onDcOpen(){
+  if(net.connectTimer){clearTimeout(net.connectTimer);net.connectTimer=null;}
+  if(net.helloTimer){clearInterval(net.helloTimer);net.helloTimer=null;}
+  if(net.joinTimer){clearInterval(net.joinTimer);net.joinTimer=null;}
+  net.state='lobby';net.myReady=false;net.peerReady=false;
+  net.lastPeerMsgAt=Date.now();net.lastSnapAt=Date.now();
+  phase='ready';
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('start-overlay').hidden=true;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  resetFighters();
+  sendDc({t:'info',name:net.myName,weapon:playerWeaponId,mode:mode});
+  if(net.pingTimer)clearInterval(net.pingTimer);
+  net.pingTimer=setInterval(function(){sendDc({t:'ping',ts:Date.now()});},2000);
+  sendDc({t:'ping',ts:Date.now()});
+  /* シグナリング用チャンネルは接続後は不要 */
+  setTimeout(function(){
+    if(net.sb&&net.signalCh){try{net.sb.removeChannel(net.signalCh);}catch(e){}net.signalCh=null;}
+    if(net.sb&&net.queueCh){try{net.sb.removeChannel(net.queueCh);}catch(e){}net.queueCh=null;}
+  },3000);
+  renderSetup();
+  setStatus('接続できた！相手：<b>'+escapeHtml(net.peerName)+'</b>。武器を確認して「準備OK」を押してね。');
+  updateOnlineUI();
+}
+function setupDc(dc){
+  net.dc=dc;
+  dc.onopen=function(){if(net.dc===dc)onDcOpen();};
+  dc.onmessage=function(e){
+    if(net.dc!==dc)return;
+    try{handleDcMessage(JSON.parse(e.data));}catch(err){}
+  };
+  dc.onclose=function(){
+    if(net.dc!==dc||net.leaving||net.state==='idle')return;
+    handlePeerDisconnect('相手との接続が切れました。');
+  };
+}
+function setupPeerConnection(){
+  var pc=new RTCPeerConnection({iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'}
+  ]});
+  net.pc=pc;net.pendingCandidates=[];
+  pc.onicecandidate=function(e){
+    if(e.candidate){
+      var m=/ typ (\w+)/.exec(e.candidate.candidate);
+      net.dbg['cand-'+(m?m[1]:'?')]=(net.dbg['cand-'+(m?m[1]:'?')]||0)+1;
+      sendSignal({kind:'signal',to:net.peerId,from:net.myId,
+        candidate:e.candidate.toJSON()});
+    }
+  };
+  pc.onconnectionstatechange=function(){
+    if(net.pc!==pc||net.leaving)return;
+    var st=pc.connectionState;
+    if(st==='failed'){
+      if(netConnected())handlePeerDisconnect('接続が切れました。');
+      else failOnline('接続できませんでした。回線環境によっては直接接続できないことがあるよ。CPU戦に戻るか、もう一度試してね。');
+    }else if(st==='disconnected'){
+      setTimeout(function(){
+        if(net.pc===pc&&pc.connectionState==='disconnected'&&!net.leaving){
+          if(netConnected())handlePeerDisconnect('相手との接続が切れました。');
+          else failOnline('接続できませんでした。回線環境によっては直接接続できないことがあるよ。');
+        }
+      },5000);
+    }
+  };
+  if(net.role==='host'){
+    setupDc(pc.createDataChannel('duel',{ordered:true}));
+  }else{
+    pc.ondatachannel=function(e){setupDc(e.channel);};
+  }
+  if(net.connectTimer)clearTimeout(net.connectTimer);
+  net.connectTimer=setTimeout(function(){
+    if(net.state==='connecting')
+      failOnline('接続できませんでした。回線環境によっては直接接続できないことがあるよ。CPU戦に戻るか、もう一度試してね。');
+  },20000);
+}
+function sendSignal(payload){
+  if(net.signalCh){
+    try{net.signalCh.send({type:'broadcast',event:'msg',payload:payload});}catch(e){}
+  }
+}
+function startHello(){
+  if(net.helloTimer)clearInterval(net.helloTimer);
+  var send=function(){sendSignal({kind:'hello',from:net.myId,to:net.peerId});};
+  send();
+  net.helloTimer=setInterval(send,700);
+}
+async function hostOffer(){
+  if(net.offerSent||!net.pc)return;
+  net.offerSent=true;
+  try{
+    var offer=await net.pc.createOffer();
+    await net.pc.setLocalDescription(offer);
+    sendSignal({kind:'signal',to:net.peerId,from:net.myId,
+      sdp:{type:offer.type,sdp:offer.sdp}});
+  }catch(e){
+    failOnline('接続できませんでした。もう一度試してね。');
+  }
+}
+async function handleSignalMessage(pl){
+  if(!pl||pl.from===net.myId)return;
+  net.dbg[pl.kind]=(net.dbg[pl.kind]||0)+1;
+  if(pl.kind==='signal')net.dbg[pl.sdp?('sdp-'+pl.sdp.type):'candidate']=
+    (net.dbg[pl.sdp?('sdp-'+pl.sdp.type):'candidate']||0)+1;
+  if(pl.kind==='join'){
+    if(net.role!=='host'||net.state!=='waiting-room')return;
+    if(net.peerId&&net.peerId!==pl.from){
+      sendSignal({kind:'full',to:pl.from,from:net.myId});
+      return;
+    }
+    net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
+    if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
+    net.state='connecting';
+    sendSignal({kind:'accept',to:pl.from,from:net.myId,name:net.myName,
+      weapon:playerWeaponId,mode:mode});
+    if(!net.pc)setupPeerConnection();
+    updateOnlineUI();
+  }else if(pl.kind==='accept'){
+    if(net.role!=='guest'||net.state!=='joining'||pl.to!==net.myId)return;
+    if(net.joinTimer){clearInterval(net.joinTimer);net.joinTimer=null;}
+    net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
+    if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
+    if(MODES[pl.mode])mode=pl.mode;
+    net.state='connecting';
+    if(!net.pc)setupPeerConnection();
+    startHello();
+    renderSetup();updateOnlineUI();
+  }else if(pl.kind==='full'){
+    if(pl.to===net.myId&&net.state==='joining')
+      failOnline('そのルームは満員です。別のコードを試してね。');
+  }else if(pl.kind==='hello'){
+    if(net.role==='host'&&pl.from===net.peerId)hostOffer();
+  }else if(pl.kind==='signal'){
+    if(pl.to!==net.myId||!net.pc)return;
+    try{
+      if(pl.sdp){
+        await net.pc.setRemoteDescription(pl.sdp);
+        var pending=net.pendingCandidates||[];
+        net.pendingCandidates=[];
+        for(var i=0;i<pending.length;i++){
+          try{await net.pc.addIceCandidate(pending[i]);}catch(e){}
+        }
+        if(pl.sdp.type==='offer'){
+          var answer=await net.pc.createAnswer();
+          await net.pc.setLocalDescription(answer);
+          sendSignal({kind:'signal',to:net.peerId,from:net.myId,
+            sdp:{type:answer.type,sdp:answer.sdp}});
+        }
+      }else if(pl.candidate){
+        if(net.pc.remoteDescription)await net.pc.addIceCandidate(pl.candidate);
+        else (net.pendingCandidates=net.pendingCandidates||[]).push(pl.candidate);
+      }
+    }catch(e){/* 候補の追加失敗は接続全体の失敗とは限らない */}
+  }
+}
+function subscribeChannel(ch){
+  return new Promise(function(resolve,reject){
+    var done=false;
+    var timer=setTimeout(function(){
+      if(!done){done=true;reject(new Error('timeout'));}
+    },10000);
+    ch.subscribe(function(status){
+      if(done)return;
+      if(status==='SUBSCRIBED'){done=true;clearTimeout(timer);resolve();}
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        done=true;clearTimeout(timer);reject(new Error(status));
+      }
+    });
+  });
+}
+async function joinSignalChannel(name){
+  var sb=ensureSb();
+  if(!sb)throw new Error('no-supabase');
+  var ch=sb.channel(name,{config:{broadcast:{self:false},
+    presence:{key:net.myId}}});
+  net.signalCh=ch;
+  ch.on('broadcast',{event:'msg'},function(m){handleSignalMessage(m.payload);});
+  await subscribeChannel(ch);
+}
+async function createRoom(){
+  if(net.state!=='idle')return;
+  readMyName();
+  if(!ensureSb()){failOnline('オンライン機能を読み込めませんでした。通信環境を確認してね。');return;}
+  var chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789',code='';
+  for(var i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+  net.role='host';net.code=code;net.state='waiting-room';net.statusText='';
+  updateOnlineUI();
+  try{
+    await joinSignalChannel('sao-duel-online-v1-room-'+code);
+    if(net.state==='waiting-room')updateOnlineUI();
+  }catch(e){
+    failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
+  }
+}
+async function joinRoom(){
+  if(net.state!=='idle')return;
+  readMyName();
+  var code=document.getElementById('online-code-input').value
+    .trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){
+    setStatus('<span class="warn">ルームコードは6文字で入力してね。</span>');
+    return;
+  }
+  if(!ensureSb()){failOnline('オンライン機能を読み込めませんでした。通信環境を確認してね。');return;}
+  net.role='guest';net.code=code;net.state='joining';net.statusText='';
+  updateOnlineUI();
+  try{
+    await joinSignalChannel('sao-duel-online-v1-room-'+code);
+    if(net.state!=='joining')return;
+    var sendJoin=function(){
+      sendSignal({kind:'join',from:net.myId,name:net.myName,weapon:playerWeaponId});
+    };
+    sendJoin();
+    net.joinTimer=setInterval(sendJoin,800);
+    net.connectTimer=setTimeout(function(){
+      if(net.state==='joining')
+        failOnline('ルームが見つかりませんでした。コードを確認してね。');
+    },9000);
+  }catch(e){
+    failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
+  }
+}
+function leaveQueueChannel(){
+  if(net.queueCh&&net.sb){
+    var ch=net.queueCh;net.queueCh=null;
+    try{ch.untrack();}catch(e){}
+    setTimeout(function(){try{net.sb.removeChannel(ch);}catch(e){}},400);
+  }
+}
+function handleQueuePresence(){
+  if(net.state!=='queue'||!net.queueCh||net.pairSentTo)return;
+  var state=net.queueCh.presenceState();
+  var list=[];
+  Object.keys(state).forEach(function(k){
+    (state[k]||[]).forEach(function(m){if(m&&m.id)list.push(m);});
+  });
+  list.sort(function(a,b){
+    return (a.ts-b.ts)||(a.id<b.id?-1:1);
+  });
+  /* 先着同士だけが組む。最古の待機者だけが2番目へ提案するので、
+     同時に複数組が成立しても混線しない。自分同士はIDが違うため当たらない。 */
+  if(list.length>=2&&list[0].id===net.myId&&list[1].id!==net.myId){
+    net.pairSentTo=list[1].id;
+    net.pairMatchId='m'+Math.random().toString(36).slice(2,12);
+    try{
+      net.queueCh.send({type:'broadcast',event:'msg',payload:{
+        kind:'pair',to:list[1].id,from:net.myId,matchId:net.pairMatchId,
+        name:net.myName,weapon:playerWeaponId,mode:mode}});
+    }catch(e){}
+    if(net.pairTimer)clearTimeout(net.pairTimer);
+    net.pairTimer=setTimeout(function(){
+      if(net.state==='queue'){
+        net.pairSentTo=null;net.pairMatchId=null;
+        handleQueuePresence();
+      }
+    },6000);
+  }
+}
+async function handleQueueMessage(pl){
+  if(!pl||pl.from===net.myId||net.state!=='queue')return;
+  if(pl.kind==='pair'&&pl.to===net.myId){
+    net.role='guest';net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
+    if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
+    if(MODES[pl.mode])mode=pl.mode;
+    net.matchId=pl.matchId;net.state='connecting';
+    try{
+      await net.queueCh.send({type:'broadcast',event:'msg',payload:{
+        kind:'pair-accept',to:pl.from,from:net.myId,matchId:pl.matchId,
+        name:net.myName,weapon:playerWeaponId}});
+    }catch(e){}
+    leaveQueueChannel();
+    try{
+      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId);
+      if(!net.pc)setupPeerConnection();
+      startHello();
+    }catch(e){
+      failOnline('接続できませんでした。もう一度試してね。');
+      return;
+    }
+    renderSetup();updateOnlineUI();
+  }else if(pl.kind==='pair-accept'&&pl.to===net.myId&&
+           pl.matchId===net.pairMatchId){
+    if(net.pairTimer){clearTimeout(net.pairTimer);net.pairTimer=null;}
+    net.role='host';net.peerId=pl.from;net.peerName=sanitizeName(pl.name);
+    if(WEAPON_BY_ID[pl.weapon]){net.peerWeapon=pl.weapon;cpuWeaponId=pl.weapon;}
+    net.matchId=pl.matchId;net.state='connecting';
+    leaveQueueChannel();
+    try{
+      await joinSignalChannel('sao-duel-online-v1-match-'+net.matchId);
+      if(!net.pc)setupPeerConnection();
+    }catch(e){
+      failOnline('接続できませんでした。もう一度試してね。');
+      return;
+    }
+    renderSetup();updateOnlineUI();
+  }
+}
+async function randomMatch(){
+  if(net.state!=='idle')return;
+  readMyName();
+  var sb=ensureSb();
+  if(!sb){failOnline('オンライン機能を読み込めませんでした。通信環境を確認してね。');return;}
+  net.role=null;net.state='queue';net.queueSince=Date.now();net.statusText='';
+  updateOnlineUI();
+  try{
+    var ch=sb.channel('sao-duel-online-v1-queue',{config:{
+      broadcast:{self:false},presence:{key:net.myId}}});
+    net.queueCh=ch;
+    ch.on('broadcast',{event:'msg'},function(m){handleQueueMessage(m.payload);});
+    ch.on('presence',{event:'sync'},handleQueuePresence);
+    await subscribeChannel(ch);
+    if(net.state!=='queue')return;
+    await ch.track({id:net.myId,ts:net.queueSince,name:net.myName,
+      weapon:playerWeaponId});
+    handleQueuePresence();
+  }catch(e){
+    if(net.state==='queue')
+      failOnline('接続できませんでした。通信環境を確認してもう一度試してね。');
+  }
+}
+document.getElementById('online-create-btn').addEventListener('click',createRoom);
+document.getElementById('online-join-btn').addEventListener('click',joinRoom);
+document.getElementById('online-random-btn').addEventListener('click',randomMatch);
+document.getElementById('online-cancel-btn').addEventListener('click',cancelOnline);
+document.getElementById('online-leave-btn').addEventListener('click',function(){
+  leaveOnline('退出しました。CPU戦に戻るよ。');
+});
+document.getElementById('online-ready-btn').addEventListener('click',toggleOnlineReady);
+document.getElementById('online-name').addEventListener('input',function(){
+  readMyName();
+  if(netConnected())sendDc({t:'info',name:net.myName,weapon:playerWeaponId,mode:mode});
+  updateHUD();
+});
+document.getElementById('online-code-input').addEventListener('input',function(){
+  this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+});
+document.getElementById('online-code-input').addEventListener('keydown',function(e){
+  if(e.key==='Enter')joinRoom();
+});
+updateOnlineUI();
 
 /* ---------- main loop (clamped dt) ---------- */
 var lastTs=0;
@@ -2498,6 +3474,14 @@ function snapshot(){
     visibleWeapons:visibleWeapons().map(function(w){return w.id;}),
     cpuDisplayName:cpuDisplayName(),
     playerWeapon:playerWeaponId,cpuWeapon:cpuWeaponId,
+    net:{enabled:net.enabled,role:net.role,state:net.state,ping:net.ping,
+      pcState:net.pc?net.pc.connectionState:null,
+      iceState:net.pc?net.pc.iceConnectionState:null,
+      dcState:net.dc?net.dc.readyState:null,dbg:net.dbg,
+      hasLocal:!!(net.pc&&net.pc.localDescription),
+      hasRemote:!!(net.pc&&net.pc.remoteDescription),
+      peerName:net.peerName,peerWeapon:net.peerWeapon,myReady:net.myReady,
+      peerReady:net.peerReady,code:net.code,myId:net.myId,peerId:net.peerId},
     player:{x:player.x,hp:player.hp,state:player.state,action:player.action,
       label:player.spec?player.spec.label:null,parryCd:player.parryCd,stepCd:player.stepCd,
       attackDamageDealt:player.attackDamageDealt,firstStrike:player.firstStrike},
