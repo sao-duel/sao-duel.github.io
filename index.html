@@ -25,6 +25,11 @@
 <meta name="twitter:description" content="初撃・半減・全損で戦うリアルタイム間合いデュエル。武器9種×ソードスキル、パリィと硬直の読み合い。">
 <meta name="twitter:image" content="https://sao-duel.github.io/ogp.png">
 <!-- ===== /PUBLIC PACKAGE ADDITION (head) ===== -->
+<!-- GOATCOUNTER:BEGIN (sao-duel) -->
+<script>
+(function(){"use strict";if(location.hostname!=="sao-duel.github.io")return;if(document.querySelector('script[data-goatcounter="https://sao-duel.goatcounter.com/count"]'))return;var s=document.createElement("script");s.async=true;s.dataset.goatcounter="https://sao-duel.goatcounter.com/count";s.src="https://gc.zgo.at/count.js";(document.head||document.documentElement).appendChild(s);})();
+</script>
+<!-- GOATCOUNTER:END (sao-duel) -->
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root{
@@ -421,10 +426,11 @@
     本作はAI（Muse）を活用して制作したゲームです。<br>
     「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。<br>
     権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。<br>
+    アクセス解析（GoatCounter・Cookieなし）を使用しています。<br>
     音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.9</span>
+    <span id="version-label">ver.10</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -447,8 +453,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.9';
+var VERSION='ver.10';
 var CHANGELOG=[
+  {version:'ver.10',text:'アクセス解析（GoatCounter）を追加しました（Cookieなし・画面にカウンタは表示されません）'},
   {version:'ver.9',text:'解放条件を調整'},
   {version:'ver.8',text:'実況でボタン位置がずれる不具合ほか修正'},
   {version:'ver.7',text:'AI制作である旨の表記を追加'},
