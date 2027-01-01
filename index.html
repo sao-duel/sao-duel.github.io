@@ -431,6 +431,56 @@
     width:100%; border:1px solid var(--line); border-radius:12px;
     background:#101830; padding:11px; font-weight:800; min-height:48px;
   }
+  /* キー配置設定（PC向け。スマホでも崩れないよう行は折り返す） */
+  .keyconfig-open-btn{
+    border:1px solid var(--line); border-radius:10px; background:#101830;
+    padding:8px 16px; font-weight:800; min-height:40px; color:var(--cyan);
+  }
+  .keyconfig-backdrop{
+    position:fixed; inset:0; z-index:55; background:rgba(4,7,18,.66);
+    display:flex; align-items:flex-end; justify-content:center;
+  }
+  .keyconfig-backdrop[hidden]{ display:none; }
+  .keyconfig-sheet{
+    width:100%; max-width:520px; max-height:86dvh; overflow-y:auto;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-bottom:0;
+    border-radius:18px 18px 0 0; padding:18px 20px;
+    padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -14px 44px rgba(0,0,0,.5);
+  }
+  @media (min-width:640px){
+    .keyconfig-backdrop{ align-items:center; padding:20px; }
+    .keyconfig-sheet{ border-radius:18px; border-bottom:1px solid var(--line); }
+  }
+  .keyconfig-sheet h2{ margin:0 0 6px; font-size:16px; letter-spacing:.06em; }
+  .keyconfig-lead{ margin:0 0 12px; font-size:13px; line-height:1.65; color:var(--muted); font-weight:700; }
+  .keyconfig-rows{ list-style:none; margin:0 0 12px; padding:0; }
+  .keyconfig-rows li{
+    display:flex; gap:12px; align-items:center; justify-content:space-between;
+    padding:5px 2px; border-bottom:1px solid #26335c; font-size:14px; color:#d5ddf7;
+  }
+  .keyconfig-rows li:last-child{ border-bottom:0; }
+  .keyconfig-key-btn{
+    flex:0 0 auto; min-width:118px; min-height:42px; padding:7px 14px;
+    border:1px solid var(--line); border-bottom-width:3px; border-radius:10px;
+    background:#0a0f1e; color:var(--cyan); font-weight:900; font-size:14px;
+  }
+  .keyconfig-key-btn.capturing{
+    border-color:var(--cyan); color:#081020;
+    background:linear-gradient(180deg,#8ff3ff,var(--cyan));
+  }
+  .keyconfig-msg{ min-height:22px; margin:0 0 12px; font-size:13px; font-weight:800; color:#ffd76e; }
+  .keyconfig-foot{ display:flex; gap:10px; flex-wrap:wrap; }
+  .keyconfig-reset{
+    flex:1 1 160px; border:1px solid var(--line); border-radius:12px;
+    background:#101830; padding:11px; font-weight:800; min-height:48px; color:#ffb3c0;
+  }
+  .keyconfig-close{
+    flex:1 1 160px; border:0; border-radius:12px; padding:11px;
+    font-weight:900; min-height:48px; color:#081020;
+    background:linear-gradient(180deg,#8ff3ff,var(--cyan));
+  }
   /* ホーム画面追加の案内ポップアップ（スマホのブラウザ表示・選択画面のみ） */
   .home-guide-backdrop{
     position:fixed; inset:0; z-index:60; background:rgba(4,7,18,.66);
@@ -535,6 +585,11 @@
       </div>
       <span class="online-note">スティックは左下を左右に倒して移動（倒し具合で速度が変わる）。タップは従来の前進／後退ボタン。設定はこの端末に保存される。</span>
     </div>
+    <div class="setup-row">
+      <span class="seg-label" id="keyconfig-label">キー配置（PC）</span>
+      <button type="button" class="keyconfig-open-btn" id="keyconfig-open" aria-haspopup="dialog">キーを変更する</button>
+      <span class="online-note">移動・攻撃・パリィ・ステップ・スキル・開始・リトライのキーを変更できる。設定はこの端末に保存される。</span>
+    </div>
     <div class="online-panel" id="online-panel" hidden>
       <div class="online-row">
         <label class="seg-label" for="online-name">表示名（任意・8文字まで）</label>
@@ -635,9 +690,9 @@
     </div>
     <button type="button" class="ctl" id="btn-left" aria-label="左へ移動"><span class="arrow">◀</span><small>A / ←</small></button>
     <button type="button" class="ctl" id="btn-right" aria-label="右へ移動"><span class="arrow">▶</span><small>D / →</small></button>
-    <button type="button" class="ctl" id="btn-normal"><b>通常攻撃</b><small>J</small></button>
-    <button type="button" class="ctl" id="btn-parry"><b>パリィ</b><small>K</small></button>
-    <button type="button" class="ctl" id="btn-step"><b>ステップ</b><small>L</small></button>
+    <button type="button" class="ctl" id="btn-normal"><b>通常攻撃</b><small data-key-label="normal">J</small></button>
+    <button type="button" class="ctl" id="btn-parry"><b>パリィ</b><small data-key-label="parry">L</small></button>
+    <button type="button" class="ctl" id="btn-step"><b>ステップ</b><small data-key-label="step">K</small></button>
     <button type="button" class="ctl skill1" id="btn-sk1"><b>スキル1</b><small>単発・U</small></button>
     <button type="button" class="ctl skill2" id="btn-sk2"><b>スキル2</b><small>連撃・I</small></button>
     <button type="button" class="ctl skill3" id="btn-sk3"><b>スキル3</b><small>突進・O</small></button>
@@ -649,15 +704,15 @@
     <ul>
       <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常15武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常15武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
       <li id="howto-weapons"><b>武器は15種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）／クロー（短間合い・高速、連撃多め）／投剣（遠距離から投げる飛び道具。パリィで弾かれ、近距離では威力が落ちる）／鞭（長間合い・中火力、硬直大きめ）。CPUの武器は試合ごとにランダム。</li>
-      <li><b>移動</b> <span class="key">A</span><span class="key">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key">J</span>、<b>パリィ</b> <span class="key">K</span>、<b>ステップ</b> <span class="key">L</span>。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。</li>
-      <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key">U</span>／連撃 <span class="key">I</span>／突進 <span class="key">O</span>／重撃 <span class="key">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
+      <li><b>移動</b> <span class="key" data-key-label="left">A</span><span class="key" data-key-label="right">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key" data-key-label="normal">J</span>、<b>パリィ</b> <span class="key" data-key-label="parry">L</span>、<b>ステップ</b> <span class="key" data-key-label="step">K</span>。キーは選択画面の「キー配置」で変更できる（矢印キーと数字キー1〜4は、他の操作に割り当てない限り予備として使える）。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。</li>
+      <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key" data-key-label="sk0">U</span>／連撃 <span class="key" data-key-label="sk1">I</span>／突進 <span class="key" data-key-label="sk2">O</span>／重撃 <span class="key" data-key-label="sk3">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
       <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。半減・全損決着ではパリィ成功時に踏み込んで間合いを詰めるので、最大間合いで受けても<b>通常攻撃か単発スキル1回分は届く</b>。連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できるので確定しない。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（通常武器では受け付けは両手剣、よろけは両手斧・両手剣が最大級）。</li>
       <li><b>ステップ</b>：押している移動方向へ短く跳ぶ（何も押していなければ後ろへ）。跳んでいる間は短い無敵があり、距離と再使用までの待ち時間は武器で変わる。</li>
       <li><b>通常攻撃の連打</b>は押し切れない。通常攻撃を3連続以上振ると疲労で硬直が増えて威力も落ち、相手が行動できないまま連続で当てると2発目から吹き飛ばしが増えて攻撃側も少し下がり間合いが切れ、3発目以降はさらに威力が落ちる。CPUは通常攻撃を2発（弱いCPUは3発）受けるとステップやパリィで抜けようとし、連打を読んでパリィしてくることもある（通常攻撃をパリィした側は次のパリィまでの待ちが短い）。被弾中でもステップ／パリィは先行入力でき、硬直が解けた瞬間に抜けられる。スキルやステップを挟めば疲労はリセットされる。</li>
       <li>予備動作・硬直・被弾中は移動できない。CPUは自分の武器のリーチに合わせて間合いを測り、フェイント（光ってから止める）やパリィ狙い、こちらの硬直への反撃をしてくる。難易度で反応速度・フェイント頻度・パリィ精度が変わる。再戦は同じ武器・決着モード・難易度のまま、「設定を変える」で選び直せる。</li>
-      <li><b>開始</b> <span class="key">Enter</span>：武器・決着モードの選択画面で押すとデュエルが始まる。</li>
+      <li><b>開始</b> <span class="key" data-key-label="start">Enter</span>：武器・決着モードの選択画面で押すとデュエルが始まる。</li>
       <li><b>オンライン対戦</b>：対戦相手で「オンライン対戦」を選ぶと、<b>ルームコード</b>（6文字を相手に伝えて入室してもらう）か<b>ランダムマッチ</b>（待機中の相手と自動で組む）で対戦できる。武器は各自選択、決着モードはホストが決め、両者が準備OKで開始。再戦は両者の同意で同条件（武器は「設定を変える」で変更可）。決着後の「次のランダムバトル」で相手との接続を切ってランダムマッチ待機に入り直せる（CPU戦の決着後では、CPUの武器を引き直して次の試合が始まる）。ランダムマッチ待機中は「待機中にCPUと戦う」で難易度普通のCPU戦をしながら待てて、相手が見つかるとCPU戦を中断してオンライン対戦の準備画面へ移る（待機中CPU戦の勝敗・解放条件・試合数カウントは無効）。回線環境によっては接続できないことがある。オンラインでは難易度・解放条件・試合数カウントは無効。</li>
-      <li><b>リトライ</b> <span class="key">R</span>：試合中でも決着後でも、同じ武器・決着モード・難易度のまま最初から再戦できる。長押しでは連続して再開しない。</li>
+      <li><b>リトライ</b> <span class="key" data-key-label="retry">R</span>：試合中でも決着後でも、同じ武器・決着モード・難易度のまま最初から再戦できる。長押しでは連続して再開しない。</li>
     </ul>
     <p class="rumor" id="rumor" hidden>噂：二本目の剣を抜いた者がいるらしい。盾を構えた最強の剣士も――。条件を満たした者だけに与えられる技は、他にもあるという。</p>
   </section>
@@ -665,11 +720,11 @@
   <footer>
     非公式ファン試作です。公式素材・公式絵・公式音楽・公式ボイス・公式キャラクターは使用していません。<br>
     本作はAI（Muse）を活用して制作したゲームです。<br>
-    アクセス解析（GoatCounter・Cookieなし）を使用しています。「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。 音は自作の合成SEのみ。試合数などの記録・移動操作の設定・ホーム画面案内の表示状態だけがこの端末に保存されます。<br>
+    アクセス解析（GoatCounter・Cookieなし）を使用しています。「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。 音は自作の合成SEのみ。試合数などの記録・移動操作とキー配置の設定・ホーム画面案内の表示状態だけがこの端末に保存されます。<br>
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.20</span>
+    <span id="version-label">ver.22</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -678,6 +733,18 @@
     <h2 id="changelog-title">更新情報</h2>
     <ul id="changelog-list"></ul>
     <button type="button" class="changelog-close" id="changelog-close">閉じる</button>
+  </section>
+</div>
+<div class="keyconfig-backdrop" id="keyconfig-backdrop" hidden>
+  <section class="keyconfig-sheet" role="dialog" aria-modal="true" aria-labelledby="keyconfig-title">
+    <h2 id="keyconfig-title">キー配置</h2>
+    <p class="keyconfig-lead">変更したい操作のキーを押してから、割り当てたいキーを押してね。すでに使われているキーを選ぶと入れ替わる。Ctrl／Meta／Altとの併用は割り当てできない。矢印キー（移動）と数字キー1〜4（スキル）は、他の操作に割り当てない限り予備として使える。</p>
+    <ul class="keyconfig-rows" id="keyconfig-rows"></ul>
+    <p class="keyconfig-msg" id="keyconfig-msg" aria-live="polite"></p>
+    <div class="keyconfig-foot">
+      <button type="button" class="keyconfig-reset" id="keyconfig-reset">デフォルトに戻す</button>
+      <button type="button" class="keyconfig-close" id="keyconfig-close">閉じる</button>
+    </div>
   </section>
 </div>
 <div class="home-guide-backdrop" id="home-guide-backdrop" hidden>
@@ -723,8 +790,10 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.20';
+var VERSION='ver.22';
 var CHANGELOG=[
+  {version:'ver.22',text:'バランス調整'},
+  {version:'ver.21',text:'バランス調整（槍・短剣を強化）、キー配置設定を追加（ステップとパリィのデフォルトキーを交換）'},
   {version:'ver.20',text:'解放条件を調整'},
   {version:'ver.19',text:'iOSでHPバーがステータスバーに隠れる問題を修正'},
   {version:'ver.18',text:'新要素と新難易度を追加、バランス調整'},
@@ -761,15 +830,17 @@ function setModalOpen(name,on){
 function closeAllModals(){
   var b1=document.getElementById('changelog-backdrop');
   var b2=document.getElementById('home-guide-backdrop');
+  var b3=document.getElementById('keyconfig-backdrop');
   if(b1)b1.hidden=true;
   if(b2)b2.hidden=true;
+  if(b3)b3.hidden=true;
   openModals={};setModalOpen('__none__',false);
 }
 /* inert未対応環境でもTabで背景へ抜けないようフォーカスを閉じ込める */
 document.addEventListener('keydown',function(e){
   if(!modalOpen||e.key!=='Tab')return;
   var sheets=document.querySelectorAll(
-    '.changelog-backdrop:not([hidden]),.home-guide-backdrop:not([hidden])');
+    '.changelog-backdrop:not([hidden]),.home-guide-backdrop:not([hidden]),.keyconfig-backdrop:not([hidden])');
   if(!sheets.length)return;
   var focusables=sheets[sheets.length-1].querySelectorAll(
     'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])');
@@ -901,6 +972,210 @@ document.querySelectorAll('[data-move-input]').forEach(function(b){
 });
 applyMoveInputMode(moveInputMode,false);
 
+/* キー配置設定: 選択画面から変更でき、解放・記録とは別のキーで
+   localStorageに保存する。保存済み設定があればそれを優先し、
+   未保存のときだけデフォルト（ステップK／パリィL）になる。
+   矢印キー（移動）と数字キー1〜4（スキル）は固定の予備で、
+   他の操作に割り当てられた場合はそちらが優先される。 */
+var KEYBIND_KEY='sao-duel-keybinds-v1';
+var KEY_ACTIONS=[
+  {id:'left',label:'移動（左）'},{id:'right',label:'移動（右）'},
+  {id:'normal',label:'通常攻撃'},{id:'parry',label:'パリィ'},
+  {id:'step',label:'ステップ'},
+  {id:'sk0',label:'ソードスキル1（単発）'},{id:'sk1',label:'ソードスキル2（連撃）'},
+  {id:'sk2',label:'ソードスキル3（突進）'},{id:'sk3',label:'ソードスキル4（重撃）'},
+  {id:'start',label:'開始'},{id:'retry',label:'リトライ／再戦'}
+];
+var DEFAULT_KEYBINDS={left:'KeyA',right:'KeyD',normal:'KeyJ',parry:'KeyL',
+  step:'KeyK',sk0:'KeyU',sk1:'KeyI',sk2:'KeyO',sk3:'KeyP',
+  start:'Enter',retry:'KeyR'};
+var KEY_ALIASES={ArrowLeft:'left',ArrowRight:'right',
+  Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
+function isForbiddenKeyCode(code){
+  if(!code||typeof code!=='string')return true;
+  if(/^(Escape|Tab|CapsLock|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|ContextMenu|PrintScreen|ScrollLock|Pause)$/.test(code))return true;
+  if(/^F\d{1,2}$/.test(code))return true; // ファンクションキーはブラウザ側の機能と競合する
+  if(/^(Browser|Media|Launch)/.test(code))return true;
+  return false;
+}
+function loadKeybinds(){
+  var binds={},used={},saved=null;
+  try{
+    var raw=window.localStorage.getItem(KEYBIND_KEY);
+    if(raw)saved=JSON.parse(raw);
+  }catch(e){saved=null;}
+  if(saved&&typeof saved==='object'){
+    KEY_ACTIONS.forEach(function(a){
+      var c=saved[a.id];
+      if(typeof c==='string'&&!isForbiddenKeyCode(c)&&!used[c]){
+        binds[a.id]=c;used[c]=a.id;
+      }
+    });
+  }
+  /* 未保存・壊れた項目はデフォルトで埋める。デフォルトのキーが
+     保存済みの別操作に使われていたら、余ったデフォルトキーで埋めて
+     重複を作らない。 */
+  var pool=KEY_ACTIONS.map(function(a){return DEFAULT_KEYBINDS[a.id];})
+    .filter(function(c){return !used[c];});
+  KEY_ACTIONS.forEach(function(a){
+    if(!binds[a.id])binds[a.id]=pool.shift()||DEFAULT_KEYBINDS[a.id];
+  });
+  return binds;
+}
+var keybinds=loadKeybinds();
+function saveKeybinds(){
+  try{window.localStorage.setItem(KEYBIND_KEY,JSON.stringify(keybinds));}catch(e){}
+}
+function actionForCode(code){
+  for(var i=0;i<KEY_ACTIONS.length;i++){
+    if(keybinds[KEY_ACTIONS[i].id]===code)return KEY_ACTIONS[i].id;
+  }
+  return KEY_ALIASES[code]||null;
+}
+function keyLabel(code){
+  if(!code)return '?';
+  if(/^Key[A-Z]$/.test(code))return code.slice(3);
+  if(/^Digit\d$/.test(code))return code.slice(5);
+  if(/^Numpad\d$/.test(code))return 'Num'+code.slice(6);
+  var map={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',
+    Space:'Space',Enter:'Enter',NumpadEnter:'NumEnter',Backspace:'Backspace',
+    Delete:'Delete',Home:'Home',End:'End',PageUp:'PgUp',PageDown:'PgDn',
+    Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',
+    Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Backquote:'`',
+    IntlYen:'¥',IntlRo:'ろ',NumpadAdd:'Num+',NumpadSubtract:'Num-',
+    NumpadMultiply:'Num*',NumpadDivide:'Num/',NumpadDecimal:'Num.'};
+  return map[code]||code;
+}
+function keyActionLabel(id){
+  for(var i=0;i<KEY_ACTIONS.length;i++)
+    if(KEY_ACTIONS[i].id===id)return KEY_ACTIONS[i].label;
+  return id;
+}
+/* ボタン・ヘルプ・開始／再戦ボタンのキー表記を現在の配置に追随させる */
+function applyKeyLabels(){
+  document.querySelectorAll('[data-key-label]').forEach(function(el){
+    var a=el.getAttribute('data-key-label');
+    if(keybinds[a])el.textContent=keyLabel(keybinds[a]);
+  });
+  var leftSmall=document.querySelector('#btn-left small');
+  var rightSmall=document.querySelector('#btn-right small');
+  if(leftSmall)leftSmall.textContent=keyLabel(keybinds.left)+
+    (keybinds.left!=='ArrowLeft'&&actionForCode('ArrowLeft')==='left'?' / ←':'');
+  if(rightSmall)rightSmall.textContent=keyLabel(keybinds.right)+
+    (keybinds.right!=='ArrowRight'&&actionForCode('ArrowRight')==='right'?' / →':'');
+  var startBtn=document.getElementById('start-btn');
+  if(startBtn)startBtn.textContent='開始する（'+keyLabel(keybinds.start)+'）';
+  if(typeof syncResultButtons==='function'&&typeof net!=='undefined'&&net)
+    syncResultButtons();
+  var status=document.getElementById('status');
+  if(status&&status.innerHTML.indexOf('開始する（')>=0)
+    status.innerHTML=status.innerHTML.replace(/開始する（[^）]*）/,
+      '開始する（'+keyLabel(keybinds.start)+'）');
+  if(typeof renderSetup==='function'&&typeof WEAPONS!=='undefined')renderSetup();
+}
+var capturingKeyAction=null;
+function renderKeyConfigRows(){
+  var list=document.getElementById('keyconfig-rows');
+  if(!list)return;
+  list.innerHTML='';
+  KEY_ACTIONS.forEach(function(a){
+    var li=document.createElement('li');
+    var name=document.createElement('span');
+    name.textContent=a.label;
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='keyconfig-key-btn'+(capturingKeyAction===a.id?' capturing':'');
+    btn.setAttribute('data-keybind-action',a.id);
+    btn.setAttribute('aria-label',a.label+'のキーを変更（現在 '+keyLabel(keybinds[a.id])+'）');
+    btn.textContent=capturingKeyAction===a.id?'キー入力待ち…':keyLabel(keybinds[a.id]);
+    btn.addEventListener('click',function(){
+      capturingKeyAction=a.id;
+      setKeyConfigMsg('「'+a.label+'」に割り当てるキーを押してね（Escでキャンセル）');
+      renderKeyConfigRows();
+      var b=list.querySelector('[data-keybind-action="'+a.id+'"]');
+      if(b)b.focus();
+    });
+    li.appendChild(name);li.appendChild(btn);list.appendChild(li);
+  });
+}
+function setKeyConfigMsg(text){
+  var msg=document.getElementById('keyconfig-msg');
+  if(msg)msg.textContent=text||'';
+}
+(function(){
+  var backdrop=document.getElementById('keyconfig-backdrop');
+  var openBtn=document.getElementById('keyconfig-open');
+  var closeBtn=document.getElementById('keyconfig-close');
+  var resetBtn=document.getElementById('keyconfig-reset');
+  if(!backdrop||!openBtn)return;
+  function openSheet(){
+    if(typeof net!=='undefined'&&net&&net.enabled&&net.state!=='idle'){
+      setStatus('オンライン対戦中はキー配置を変更できないよ。退出してから設定してね。');
+      return;
+    }
+    capturingKeyAction=null;
+    setKeyConfigMsg('');
+    renderKeyConfigRows();
+    backdrop.hidden=false;setModalOpen('keyconfig',true);clearInputs();
+    try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
+  }
+  function closeSheet(){
+    capturingKeyAction=null;
+    backdrop.hidden=true;setModalOpen('keyconfig',false);openBtn.focus();
+  }
+  openBtn.addEventListener('click',openSheet);
+  closeBtn.addEventListener('click',closeSheet);
+  backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeSheet();});
+  resetBtn.addEventListener('click',function(){
+    capturingKeyAction=null;
+    keybinds=Object.assign({},DEFAULT_KEYBINDS);
+    saveKeybinds();applyKeyLabels();renderKeyConfigRows();
+    setKeyConfigMsg('デフォルトのキー配置に戻したよ。');
+  });
+  /* 割り当て待ちのキー入力はゲーム操作より先に受け取る */
+  window.addEventListener('keydown',function(e){
+    if(backdrop.hidden)return;
+    if(!capturingKeyAction){
+      if(e.code==='Escape'){e.preventDefault();closeSheet();}
+      return;
+    }
+    e.preventDefault();e.stopPropagation();
+    if(e.code==='Escape'){
+      capturingKeyAction=null;
+      setKeyConfigMsg('キャンセルしたよ。');
+      renderKeyConfigRows();
+      return;
+    }
+    if(e.ctrlKey||e.metaKey||e.altKey){
+      setKeyConfigMsg('Ctrl／Meta／Altとの併用は割り当てできないよ。単独のキーを押してね。');
+      return;
+    }
+    if(isForbiddenKeyCode(e.code)){
+      setKeyConfigMsg('そのキーは割り当てできないよ。別のキーを押してね。');
+      return;
+    }
+    var action=capturingKeyAction;
+    capturingKeyAction=null;
+    var other=null;
+    KEY_ACTIONS.forEach(function(a){
+      if(a.id!==action&&keybinds[a.id]===e.code)other=a.id;
+    });
+    if(other){
+      keybinds[other]=keybinds[action];
+      keybinds[action]=e.code;
+      setKeyConfigMsg('「'+keyActionLabel(action)+'」を '+keyLabel(e.code)+
+        ' にして、「'+keyActionLabel(other)+'」と入れ替えたよ。');
+    }else{
+      keybinds[action]=e.code;
+      setKeyConfigMsg('「'+keyActionLabel(action)+'」を '+keyLabel(e.code)+' に割り当てたよ。');
+    }
+    saveKeybinds();applyKeyLabels();renderKeyConfigRows();
+    var b=document.querySelector('[data-keybind-action="'+action+'"]');
+    if(b)b.focus();
+  },true);
+})();
+
+
 /* 武器15種（通常）＋ユニーク7種 × ソードスキル4種（単発/連撃/突進/重撃）。
    数値の意味: reach=通常攻撃の届く距離, move=移動速度倍率,
    stepSpeed/stepTime/stepCd=ステップ性能, parryWin=パリィ受付秒,
@@ -937,14 +1212,14 @@ var WEAPONS=[
     sk('トレブル・サイズ','spin',0.42,.42,3,34,100,300,.56,.96),
     sk('フェル・クレセント','overhead',0.44,.20,1,80,112,820,.56,1.00),
     sk('ダンシング・ヘルレイザー','spin',0.56,.34,2,58,110,500,.66,1.10)]},
- {id:'dagger',name:'短剣',trait:'短リーチ・最速',firstAdjust:1.24,desc:'リーチは短いが最速で、ステップが長く再使用も早い。懐に飛び込んで刻む。',
-  reach:74,move:1.16,stepSpeed:620,stepTime:.26,stepCd:.38,parryWin:.16,parryStagger:.65,parryKnock:110,hitKnock:170,blade:46,twoHand:false,
-  normal:{windup:.08,active:.09,dmg:30,dash:420,recHit:.21,recMiss:.32,motion:'slash'},
+ {id:'dagger',name:'短剣',trait:'短リーチ・最速',firstAdjust:0.98,desc:'リーチは短いが最速で、ステップが長く再使用も早い。懐に飛び込んで刻む。',
+  reach:78,move:1.16,stepSpeed:620,stepTime:.26,stepCd:.38,parryWin:.16,parryStagger:.76,parryKnock:110,hitKnock:195,blade:46,twoHand:false,
+  normal:{windup:.08,active:.09,dmg:35,dash:420,recHit:.21,recMiss:.32,motion:'slash'},
   skills:[
-    sk('サイドバイト','slash',0.18,.13,1,58,80,560,.40,.72),
-    sk('ラピッドバイト','slash',0.36,.40,4,22,76,300,.50,.86),
-    sk('アクセル・レイド','slash',0.38,.18,1,62,84,900,.50,.92),
-    sk('アーマーピアース','thrust',0.48,.16,1,92,82,480,.60,1.02)]},
+    sk('サイドバイト','slash',0.18,.13,1,68,84,560,.36,.66),
+    sk('ラピッドバイト','slash',0.36,.40,4,28,80,300,.46,.80),
+    sk('アクセル・レイド','slash',0.38,.18,1,72,88,900,.46,.86),
+    sk('アーマーピアース','thrust',0.48,.16,1,106,86,480,.56,.96)]},
  {id:'mace',name:'片手棍',trait:'パリィ受け付け広め・吹き飛ばし大',firstAdjust:1.02,desc:'短中リーチの打撃。パリィの受け付けが広めで命中時の吹き飛ばしが大きい、守って殴る型。',
   reach:92,move:.97,stepSpeed:520,stepTime:.21,stepCd:.52,parryWin:.20,parryStagger:1.15,parryKnock:190,hitKnock:340,blade:58,twoHand:false,
   normal:{windup:.14,active:.11,dmg:46,dash:300,recHit:.31,recMiss:.44,motion:'overhead'},
@@ -977,14 +1252,14 @@ var WEAPONS=[
     sk('ワール・ウインド','spin',0.6,.38,2,58,110,300,.70,1.22),
     sk('クレセント・アバランシュ','overhead',0.62,.24,1,98,118,700,.72,1.28),
     sk('アルティメット・ブレイカー','overhead',0.78,.22,1,156,116,480,.86,1.46)]},
- {id:'spear',name:'槍',trait:'長リーチの突き',firstAdjust:1.3,desc:'長リーチの突きで遠くから触れる。近すぎると穂先が当たらず威力が落ち、パリィも弱め。',
-  reach:148,move:.98,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.14,parryStagger:.70,parryKnock:120,hitKnock:210,blade:128,twoHand:true,decay:{full:95,mid:70,midMult:.6,closeMult:.35},
-  normal:{windup:.14,active:.11,dmg:42,dash:300,recHit:.31,recMiss:.44,motion:'thrust'},
+ {id:'spear',name:'槍',trait:'長リーチの突き',firstAdjust:1.02,desc:'長リーチの突きで遠くから触れる。近すぎると穂先が当たらず威力が落ち、パリィも弱め。',
+  reach:148,move:1.01,stepSpeed:530,stepTime:.21,stepCd:.52,parryWin:.16,parryStagger:.76,parryKnock:120,hitKnock:240,blade:128,twoHand:true,decay:{full:85,mid:62,midMult:.70,closeMult:.45},
+  normal:{windup:.14,active:.11,dmg:45,dash:300,recHit:.29,recMiss:.41,motion:'thrust'},
   skills:[
-    sk('フェイタル・スラスト','thrust',0.3,.15,1,80,158,560,.56,.96),
-    sk('ヘリカル・トワイス','stab',0.48,.34,2,42,150,300,.60,1.02),
-    sk('ソニック・チャージ','thrust',0.5,.20,1,78,164,900,.62,1.08),
-    sk('ディメンション・スタンピード','thrust',0.66,.20,1,120,160,620,.74,1.24)]},
+    sk('フェイタル・スラスト','thrust',0.3,.15,1,88,158,560,.51,.90),
+    sk('ヘリカル・トワイス','stab',0.48,.34,2,53,150,300,.55,.96),
+    sk('ソニック・チャージ','thrust',0.5,.20,1,86,164,900,.57,1.02),
+    sk('ディメンション・スタンピード','thrust',0.66,.20,1,131,160,620,.69,1.18)]},
  {id:'martial',name:'体術',trait:'最短間合い・最速',firstAdjust:0.96,desc:'素手の体術。間合いは最短だが最速でステップも長く、懐に飛び込んで拳と蹴りで刻む。（スキル名は原作名）',
   reach:72,move:1.20,stepSpeed:650,stepTime:.27,stepCd:.34,parryWin:.16,parryStagger:.66,parryKnock:105,hitKnock:180,blade:40,twoHand:false,unarmed:true,
   normal:{windup:.07,active:.08,dmg:32,dash:480,recHit:.20,recMiss:.29,motion:'punch'},
@@ -1079,15 +1354,15 @@ var WEAPONS=[
     sk('無限・連突','stab',0.46,.34,2,48,160,320,.56,.98,{bind:.7}),
     sk('無限・疾突','thrust',0.48,.20,1,84,172,900,.58,1.02,{bind:.7}),
     sk('無限・貫突','thrust',0.64,.18,1,132,164,560,.70,1.22,{bind:.7})]},
- {id:'shuriken',name:'手裏剣術',trait:'速い連射の飛び道具',unique:true,
-  desc:'手裏剣を速く連射するユニークスキル。1発は軽いが手数が多く、遠距離から刻み続ける。弾はパリィで弾かれ、近すぎると威力が落ちる。（スキル名は創作名）',
-  reach:300,move:1.12,stepSpeed:600,stepTime:.24,stepCd:.38,parryWin:.18,parryStagger:.92,parryKnock:140,hitKnock:190,blade:40,twoHand:false,throwing:true,decay:{full:95,mid:65,midMult:.85,closeMult:.6},firstAdjust:0.92,
+ {id:'shuriken',name:'手裏剣術',trait:'速い連射＋設置の大手裏剣',unique:true,
+  desc:'手裏剣を速く連射するユニークスキル。1発は軽いが手数が多く、遠距離から刻み続ける。弾はパリィで弾かれ、近すぎると威力が落ちる。重撃は大きな手裏剣を投げ、相手の手前にしばらく回転しながら残る設置攻撃。触れるとダメージとノックバックを受け、際まで近づいてパリィすれば消せる。設置中は再使用できない。（スキル名は創作名）',
+  reach:300,move:1.12,stepSpeed:600,stepTime:.24,stepCd:.38,parryWin:.18,parryStagger:.92,parryKnock:140,hitKnock:190,blade:40,twoHand:false,throwing:true,decay:{full:95,mid:65,midMult:.85,closeMult:.6},firstAdjust:1.0,
   normal:{windup:.11,active:.08,dmg:28,dash:0,recHit:.32,recMiss:.42,motion:'throw',projSpeed:980},
   skills:[
     sk('手裏剣・一閃','throw',0.20,.10,1,72,340,0,.40,.72,{projSpeed:1350}),
     sk('手裏剣・連射','throw',0.52,.72,4,32,300,0,.62,1.02,{projSpeed:860}),
     sk('手裏剣・跳躍','throw',0.42,.20,1,64,340,560,.52,.92,{projSpeed:980}),
-    sk('手裏剣・渾身','throw',0.68,.12,1,118,330,0,.68,1.30,{projSpeed:920})]},
+    sk('大手裏剣','throw',0.45,.12,1,76,340,0,.55,.74,{projSpeed:820,trap:true,knock:260})]},
  {id:'kaishin',name:'会心撃',trait:'会心判定で一撃が跳ねる',unique:true,
   desc:'急所を狙うユニークスキル。攻撃ごとに会心判定があり、低確率でダメージが大きく跳ねる。素の威力は控えめで、会心が出るかどうかで試合が動く。（スキル名は創作名）',
   reach:104,move:1.06,stepSpeed:580,stepTime:.23,stepCd:.44,parryWin:.18,parryStagger:.85,parryKnock:150,hitKnock:230,blade:78,twoHand:false,crit:{chance:.15,mult:1.55},firstAdjust:1.3,
@@ -1379,10 +1654,24 @@ var matchStats=null;
 function freshStats(){
   return {parrySuccess:0,parryInstantDecisions:0,
     skillStarted:0,skillLanded:0,strikeSkillStarted:0,strikeSkillLanded:0,
-    strikeDecisions:0};
+    strikeDecisions:0,trapThrown:0,trapErased:0,trapHits:0,trapDamage:0};
 }
 matchStats=freshStats();
-var particles=[],floaters=[],afterimages=[],projectiles=[];
+var particles=[],floaters=[],afterimages=[],projectiles=[],traps=[];
+/* 大手裏剣（設置攻撃）: 相手の手前に投げて数秒回転しながら残り、
+   触れた相手にダメージ＋ノックバック。パリィで消せて、ステップの
+   無敵で抜けられる。設置中は同じスキルを再使用できない。 */
+var TRAP_LIFE=3.4,TRAP_RADIUS=44,TRAP_HIT_CD=.85,TRAP_PLANT_OFFSET=88;
+/* パリィで消せるのは設置物の際まで近づいたときだけ（遠くから消せない） */
+function trapEraseRange(){return TRAP_RADIUS+14;}
+function trapActiveFor(f){
+  return traps.some(function(t){return t.owner===f;});
+}
+function placedTrapOf(f){
+  for(var i=0;i<traps.length;i++)
+    if(traps[i].owner===f&&traps[i].placed)return traps[i];
+  return null;
+}
 var muted=false,autoPlayer=false,cpuFrozen=false;
 
 function weaponOf(f){return WEAPON_BY_ID[f.weaponId];}
@@ -1400,7 +1689,7 @@ function makeSpec(f,kind){
     hits:s.hits,windup:s.windup,active:s.active,dmg:s.dmg,range:s.range,dash:s.dash,
     recHit:s.recHit,recMiss:s.recMiss,color:s.colorOverride||SKILL_COLORS[idx],
     knock:s.knock||w.hitKnock,special:s.special||null,armor:!!s.armor,
-    bind:s.bind||0,parryPierce:!!s.parryPierce,
+    bind:s.bind||0,parryPierce:!!s.parryPierce,trap:!!s.trap,
     projectile:!!w.throwing,projSpeed:s.projSpeed||780};
 }
 function makeFighter(side,weaponId){
@@ -1408,13 +1697,13 @@ function makeFighter(side,weaponId){
     isPlayer:side==='player', weaponId:weaponId,
     x:side==='player'?250:590, dir:side==='player'?1:-1,
     hp:HP_MAX, state:'idle', action:null, spec:null, t:0, vx:0, knock:0,
-    landed:false, parryResolved:false, swings:[], thrown:[], actionId:0,
+    landed:false, parryResolved:false, parryEraseOnly:false, swings:[], thrown:[], actionId:0,
     attackDamageDealt:0, firstStrike:false, counterFromParry:false,
     stepDir:0, stepCd:0, parryCd:0, projGuardT:0, bufferedAction:null, counterStepSpeed:0, counterTargetGap:0, invuln:0, flash:0, moveDir:0, walkPhase:0, swungSound:false, hitDur:.4, bindT:0, dmgTaken:0,
     ai:{think:0,attackCd:1,moveDir:0,prefRange:160,seenActionId:0,reactedActionId:0,
         reactTimer:-1,reactKind:null,punishTimer:-1,punishForId:'',feintFollow:null,
         escapeCd:0,consecNormal:0,lastNormalHitT:-9,escapePending:false,
-        oppNormalStreak:0,oppNormalT:-9,oppSkillHistory:[]}
+        oppNormalStreak:0,oppNormalT:-9,oppSkillHistory:[],trapThink:0}
   };
 }
 var player=makeFighter('player',playerWeaponId),cpu=makeFighter('cpu',cpuWeaponId);
@@ -1608,7 +1897,7 @@ function renderSetup(){
     if(unlocks.battou)extra+='／抜刀術（居合い一閃特化、空振り硬直大。重撃だけパリィされても約3割が貫通するが、反撃権は相手に残る）';
     if(unlocks.dark)extra+='／暗黒剣（受けたダメージで火力が段階アップ、最大+30%）';
     if(unlocks.infinite)extra+='／無限槍（突き系スキル命中で短時間拘束し、移動とステップを封じる。拘束中もパリィは可能）';
-    if(unlocks.shuriken)extra+='／手裏剣術（速い連射の飛び道具、1発は軽い）';
+    if(unlocks.shuriken)extra+='／手裏剣術（速い連射の飛び道具、重撃は設置の大手裏剣で、際でパリィすれば消せる）';
     if(unlocks.kaishin)extra+='／会心撃（攻撃に会心判定があり、低確率でダメージが跳ねる）';
     hw.innerHTML='<b>武器は'+visibleWeapons().length+'種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）／クロー（短間合い・高速、連撃多め）／投剣（遠距離から投げる飛び道具。パリィで弾かれ、近距離では威力が落ちる）／鞭（長間合い・中火力、硬直大きめ）'+extra+'。CPUの武器は試合ごとにランダム。';
   }
@@ -1645,7 +1934,7 @@ function renderSetup(){
   if(w.id==='battou')traits.push('重撃はパリィ貫通（約3割）','空振り硬直 大きめ');
   if(w.darkBlade)traits.push('受けたダメージで火力アップ（最大+30%）');
   if(w.id==='infinite')traits.push('スキル命中で拘束（移動・ステップ封じ）');
-  if(w.id==='shuriken')traits.push('速い連射・1発は軽い');
+  if(w.id==='shuriken')traits.push('速い連射・1発は軽い','大手裏剣は設置攻撃（際でパリィすれば消せる）');
   if(w.crit)traits.push('会心判定あり（低確率で威力アップ）');
   var html='<div class="wd-head"><span class="wd-name">'+w.name+'</span>'+
     '<span class="wd-desc">'+w.desc+'</span></div>'+
@@ -1660,7 +1949,7 @@ function renderSetup(){
           (total>=FIRST_STRIKE_THRESHOLD?'・<b>10%以上＝一撃決着級</b>':'・10%未満')+
           '・'+windupLabel(s.windup);
       }
-      var roleLabel=s.special==='counter'?'反撃':ROLES[i];
+      var roleLabel=s.special==='counter'?'反撃':(s.trap?'設置':ROLES[i]);
       return '<li><span class="role role-'+i+'">'+roleLabel+'</span>'+
         '<span class="sk-name">'+s.name+'</span>'+
         '<span class="sk-meta">'+meta+'</span></li>';
@@ -1671,12 +1960,11 @@ function renderSetup(){
     :(net.enabled
     ?('相手の武器：<b>'+cpuDisplayName()+'</b>'+(netConnected()?'':' <span class="note">（接続後に表示）</span>'))
     :('CPUの武器：<b>'+cpuDisplayName()+'</b> <span class="note">（試合ごとにランダム）</span>'));
-  var keys=['U','I','O','P'];
   w.skills.forEach(function(s,i){
     var btn=document.getElementById('btn-sk'+(i+1));
-    var roleLabel=s.special==='counter'?'反撃':ROLES[i];
+    var roleLabel=s.special==='counter'?'反撃':(s.trap?'設置':ROLES[i]);
     btn.querySelector('b').textContent=s.name;
-    btn.querySelector('small').textContent=roleLabel+'・'+keys[i];
+    btn.querySelector('small').textContent=roleLabel+'・'+keyLabel(keybinds['sk'+i]);
     btn.setAttribute('aria-label',roleLabel+'スキル '+s.name);
   });
   document.getElementById('start-summary').innerHTML=net.enabled
@@ -1735,7 +2023,7 @@ function setPlayerWeapon(id){
     setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。'+
       (netConnected()?'準備OKで開始待ち。':(net.state==='queue'?'マッチ待機中。':'相手と接続してね。')));
   }else{
-    setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。決着モードを選んで「開始する（Enter）」を押してね。');
+    setStatus('武器：<b>'+WEAPON_BY_ID[id].name+'</b>。決着モードを選んで「開始する（'+keyLabel(keybinds.start)+'）」を押してね。');
   }
 }
 function setMode(m){
@@ -1790,7 +2078,9 @@ function startAction(f,kind,opts){
   if(kind==='step'&&f.stepCd>0&&!opts.force)return false;
   if(kind==='step'&&f.bindT>0&&!opts.force)return false; // 拘束中はステップ不可（パリィ・攻撃は可）
   if(kind==='parry'&&f.parryCd>0&&!opts.force)return false;
-  f.actionId++; f.t=0; f.landed=false; f.parryResolved=false; f.hitCount=0;
+  /* 大手裏剣は設置中（飛行中含む）再使用できない */
+  if(kind==='sk3'&&weaponOf(f).skills[3].trap&&trapActiveFor(f))return false;
+  f.actionId++; f.t=0; f.landed=false; f.parryResolved=false; f.parryEraseOnly=false; f.hitCount=0;
   f.chainCount=0;
   /* Acting at all breaks the opponent's consecutive-normal chain. */
   f.ai.consecNormal=0; f.ai.escapePending=false;
@@ -2136,11 +2426,19 @@ function processContactEvents(events){
       }
     }else{
       cleanHits.push(ev);
-      if(ev.skill&&!atk.landed){
-        matchStats.skillLanded++;
-        if(reachesFirstStrike(ev.spec))matchStats.strikeSkillLanded++;
+      if(ev.trap){
+        /* 設置物の接触は投げた側の現在の行動とは別枠で数える
+           （硬直・連打判定・一撃合計には混ぜない） */
+        if(!ev.trapRef.countedLanded){
+          ev.trapRef.countedLanded=true; matchStats.skillLanded++;
+        }
+      }else{
+        if(ev.skill&&!atk.landed){
+          matchStats.skillLanded++;
+          if(reachesFirstStrike(ev.spec))matchStats.strikeSkillLanded++;
+        }
+        atk.landed=true; atk.hitCount=(atk.hitCount||0)+1;
       }
-      atk.landed=true; atk.hitCount=(atk.hitCount||0)+1;
       var wasStaggered=def.state==='stagger';
       /* Anti-spam: consecutive normal attacks that land without the defender
          acting in between form a chain. From the 2nd hit the knockback grows
@@ -2171,18 +2469,29 @@ function processContactEvents(events){
          duel on the spot. The cap applies to the whole attack that started
          while the opponent was staggered, multi-hit pile-ups included. */
       if(wasStaggered)ev.dmg=Math.min(ev.dmg,FIRST_STRIKE_THRESHOLD-20);
-      if(ev.counterFromParry!==undefined?ev.counterFromParry:atk.counterFromParry){
+      if(ev.trap){
+        /* 設置ダメージは「一度の攻撃」の合計には数えない。初撃決着では
+           1回の接触が10%に届かず、継続接触でも即決着しない（HP削りのみ）。
+           パリィ反撃として投げた場合も反撃上限の内側に収める。 */
+        if(mode==='first')
+          ev.dmg=Math.min(ev.dmg,FIRST_STRIKE_THRESHOLD-1);
+        if(ev.trapRef.counterFromParry)
+          ev.dmg=Math.min(ev.dmg,Math.max(0,
+            FIRST_STRIKE_THRESHOLD-20-ev.trapRef.dealt));
+      }else if(ev.counterFromParry!==undefined?ev.counterFromParry:atk.counterFromParry){
         ev.dmg=Math.min(ev.dmg,Math.max(0,
           FIRST_STRIKE_THRESHOLD-20-atk.attackDamageDealt));
       }
-      if(mode==='first'&&!reachesFirstStrike(ev.spec)){
+      if(mode==='first'&&!ev.trap&&!reachesFirstStrike(ev.spec)){
         /* 名目10%未満の攻撃（通常・単発・突進）は会心や火力アップでも
            合計199を超えず、初撃決着に届くのは連撃・重撃だけにする */
         ev.dmg=Math.min(ev.dmg,Math.max(0,
           FIRST_STRIKE_THRESHOLD-1-atk.attackDamageDealt));
       }
       def.hp=Math.max(0,def.hp-ev.dmg);
-      atk.attackDamageDealt+=ev.dmg;
+      if(ev.trap){ev.trapRef.dealt+=ev.dmg;
+        matchStats.trapHits++;matchStats.trapDamage+=ev.dmg;}
+      else atk.attackDamageDealt+=ev.dmg;
       var darkStageBefore=weaponOf(def).darkBlade
         ?Math.min(6,Math.floor((def.dmgTaken||0)/(HP_MAX*.10))):0;
       def.dmgTaken=(def.dmgTaken||0)+ev.dmg;
@@ -2192,7 +2501,7 @@ function processContactEvents(events){
           floater(def.x,GROUND-216,'暗黒剣 火力+'+(darkStage*5)+'%','#c99aff',true);
       }
       if(ev.crit)floater(def.x,GROUND-214,'会心！','#ffd23e',true);
-      if(mode==='first'&&!atk.firstStrike&&
+      if(mode==='first'&&!ev.trap&&!atk.firstStrike&&
          atk.attackDamageDealt>=FIRST_STRIKE_THRESHOLD){
         atk.firstStrike=true;
         matchStats.strikeDecisions++;
@@ -2223,7 +2532,7 @@ function processContactEvents(events){
         :(ev.skill?(ev.projectile?.34:.44):.30); // 飛び道具スキルは連射で固められないよう短め
       var knockSpeed=ev.spec.knock;
       if(chain>=2)knockSpeed*=1+.7*Math.min(chain-1,3);
-      toHitstun(def,hitDur,atk.dir,knockSpeed);
+      toHitstun(def,hitDur,ev.knockDir!==undefined?ev.knockDir:atk.dir,knockSpeed);
       if(chain>=2){
         atk.x=Math.max(ARENA_MIN,Math.min(ARENA_MAX,
           atk.x-atk.dir*30*Math.min(chain-1,3))); // recoil breaks the spacing
@@ -2292,6 +2601,109 @@ function updateProjectiles(dt){
       return false;
     }
     return p.travel<p.maxTravel&&p.x>16&&p.x<W-16;
+  });
+  if(events.length)processContactEvents(events);
+}
+/* ---------- 大手裏剣（設置攻撃） ---------- */
+function spawnTrap(f,s){
+  matchStats.trapThrown++;
+  var decay=weaponOf(f).decay,df=1;
+  if(decay){
+    var gap=dist();
+    df=gap>=decay.full?1:(gap>=decay.mid?decay.midMult:decay.closeMult);
+  }
+  var opp=oppOf(f);
+  /* 到達位置は投げた時点の相手の手前。近すぎる・遠すぎる場合は
+     自分の前方〜射程内に収める。 */
+  var target=opp.x-f.dir*TRAP_PLANT_OFFSET;
+  if(f.dir>0)target=Math.max(f.x+64,Math.min(f.x+s.range,target));
+  else target=Math.min(f.x-64,Math.max(f.x-s.range,target));
+  target=Math.max(ARENA_MIN+12,Math.min(ARENA_MAX-12,target));
+  traps.push({x:f.x+f.dir*34,y:GROUND-108,vx:f.dir*s.projSpeed,
+    targetX:target,owner:f,spec:s,color:s.color,placed:false,
+    life:TRAP_LIFE,hitCd:0,dealt:0,countedLanded:false,
+    decayFactor:df,counterFromParry:f.counterFromParry,actionId:f.actionId});
+}
+function eraseTrap(t,def,byCounter){
+  matchStats.trapErased++;
+  /* 設置物の消去は通常のパリィ成功とは分離する。投げた側はよろけず、
+     反撃の先行入力・踏み込み補正・解放条件のカウントも発生しない。
+     残るのは消去と短い防御猶予（projGuardT）だけ。
+     同じパリィで通常攻撃・スキルを受けていた場合は、その反撃権は消さない。 */
+  if(!def.parryResolved){
+    def.parryVsNormal=false;
+    clearCounterBuffer(def);
+    def.counterTargetGap=0;
+    if(def.state==='parry')def.parryEraseOnly=true;
+  }
+  def.projGuardT=Math.max(def.projGuardT,.4);
+  if(def.state==='parry')def.t=Math.max(def.t,weaponOf(def).parryWin);
+  burst(t.x,t.y,byCounter?'#c99aff':'#ffe27a',20,300);
+  floater(def.x,GROUND-186,'弾いた！',byCounter?'#c99aff':'#ffe27a',true);
+  sfx.parry(); shake=Math.max(shake,reduced?0:3);
+  if(!autoPlayer){
+    if(def.isPlayer)setStatus('<b>大手裏剣を弾いた！</b>進路が開いた。',
+      '<span class="warn">大手裏剣を消された！</span>');
+    else if(net.enabled)setStatus('<span class="warn">大手裏剣を消された！</span>',
+      '<b>大手裏剣を弾いた！</b>進路が開いた。');
+    else setStatus('<span class="warn">大手裏剣を消された！</span>');
+  }
+  /* onParrySuccess は呼ばない（設置物消去はパリィ成功に数えない） */
+}
+function updateTraps(dt){
+  if(!traps.length)return;
+  var events=[];
+  traps=traps.filter(function(t){
+    var atk=t.owner,def=oppOf(atk),s=t.spec;
+    if(!t.placed){
+      var prevX=t.x;
+      t.x+=t.vx*dt;
+      var arrived=(prevX-t.targetX)*(t.x-t.targetX)<=0;
+      if(arrived)t.x=t.targetX;
+      if(phase==='fight'){
+        var fd=Math.abs(def.x-t.x);
+        /* 飛行中でもパリィ／クロス・ブロックで消せる */
+        if(def.state==='parry'&&def.t<=weaponOf(def).parryWin&&
+           fd<=trapEraseRange()){eraseTrap(t,def,false);return false;}
+        if(def.state==='counter'&&fd<=trapEraseRange()){
+          eraseTrap(t,def,true);return false;}
+      }
+      if(arrived){
+        t.placed=true; t.life=TRAP_LIFE; t.vx=0;
+        burst(t.x,t.y,s.color,10,180);
+        if(!autoPlayer&&phase==='fight'){
+          if(atk.isPlayer)setStatus('<b>大手裏剣を設置！</b>相手の進路を塞いだ。',
+            '<span class="warn">大手裏剣が設置された！</span>パリィで消すか、ステップで抜けるか。');
+          else if(net.enabled)setStatus('<span class="warn">大手裏剣が設置された！</span>パリィで消すか、ステップで抜けるか。',
+            '<b>大手裏剣を設置！</b>相手の進路を塞いだ。');
+          else setStatus('<span class="warn">大手裏剣が設置された！</span>パリィで消すか、ステップで抜けるか。');
+        }
+      }
+      return true;
+    }
+    t.life-=dt;
+    if(t.hitCd>0)t.hitCd-=dt;
+    if(t.life<=0){burst(t.x,t.y,s.color,8,140);return false;}
+    if(phase!=='fight')return true;
+    var d=Math.abs(def.x-t.x);
+    /* パリィ／クロス・ブロックが届けば設置物を消せる（無敵の壁にしない） */
+    if(def.state==='parry'&&def.t<=weaponOf(def).parryWin&&
+       d<=trapEraseRange()){eraseTrap(t,def,false);return false;}
+    if(def.state==='counter'&&d<=trapEraseRange()){
+      eraseTrap(t,def,true);return false;}
+    /* 接触ダメージ。ステップ中は抜けられる。被弾・よろけ中には
+       重ねない（固め・反撃上限超えを防ぐ）。 */
+    if(d<=TRAP_RADIUS&&t.hitCd<=0&&def.invuln<=0&&def.state!=='step'&&
+       def.state!=='hit'&&def.state!=='stagger'&&def.state!=='down'){
+      t.hitCd=TRAP_HIT_CD;
+      var rd=rollAttackDamage(atk,def,s,t.decayFactor);
+      events.push({type:'hit',atk:atk,def:def,spec:s,projectile:true,
+        trap:true,trapRef:t,contactX:t.x,decayFactor:t.decayFactor,
+        counterFromParry:t.counterFromParry,
+        knockDir:def.x>=t.x?1:-1,
+        dmg:rd.dmg,crit:rd.crit,skill:true});
+    }
+    return true;
   });
   if(events.length)processContactEvents(events);
 }
@@ -2377,7 +2789,7 @@ function syncResultButtons(){
   document.getElementById('rematch-btn').disabled=!!net.peerGone;
   document.getElementById('result-setup-btn').disabled=!!net.peerGone;
   document.getElementById('rematch-btn').textContent=net.waitingCpu
-    ?'次のCPU戦（待機継続）':'再戦する（R）';
+    ?'次のCPU戦（待機継続）':'再戦する（'+keyLabel(keybinds.retry)+'）';
   document.getElementById('result-setup-btn').textContent=net.waitingCpu
     ?'待機画面に戻る':'設定を変える';
 }
@@ -2449,6 +2861,8 @@ function aiChooseAttack(f,opp,P){
         if(r<.82)return 'sk0';
         return 'parryBait';
       }
+      /* 連打で近づく相手には大手裏剣を置いて進路を塞ぐ */
+      if(w.skills[3].trap&&!trapActiveFor(f)&&gap>=120&&r<.20)return 'sk3';
       if(r<.35)return 'wait';
       if(r<.65)return 'normal';
       if(r<.90)return 'sk0';
@@ -2457,6 +2871,15 @@ function aiChooseAttack(f,opp,P){
     if(r<.40)return 'wait';
     if(r<.75)return 'stepIn';
     return 'approach';
+  }
+  /* 相手の大手裏剣が進路にあるときは、突っ込まず消す／抜ける／待つ */
+  var oTrapC=placedTrapOf(opp);
+  if(oTrapC&&(oTrapC.x-f.x)*f.dir>0&&Math.abs(oTrapC.x-f.x)<150){
+    if(f.parryCd<=0&&Math.abs(oTrapC.x-f.x)<=trapEraseRange()&&r<.55)
+      return 'parryBait'; // パリィで設置を消す
+    if(Math.abs(oTrapC.x-f.x)<=76&&r<.72)return 'stepIn'; // 無敵で抜ける
+    if(r<.88)return 'wait';
+    return 'stepBack';
   }
   if(f.weaponId==='dual'){
     // 長連撃は近距離専用、クロス・ブロックは反応で使うので通常選択では振らない
@@ -2494,6 +2917,32 @@ function aiChooseAttack(f,opp,P){
       return 'feint';
     }
     if(gap<=345){
+      if(w.skills[3].trap){
+        /* 大手裏剣を軸に置く。設置中は通常・単発・連射で刻む。
+           （従来の確率ではフェイント枠に潰れて重撃が選ばれなかった）
+           初撃決着では設置は削り役なので、10%に届く連射を優先する。 */
+        if(mode==='first'){
+          if(!trapActiveFor(f)&&r<.10)return 'sk3';
+          if(r<.36)return 'normal';
+          if(r<.50)return 'sk0';
+          if(r<.76)return 'sk1';
+          if(r<.76+P.feintChance*.7)return 'feint';
+          return 'normal';
+        }
+        if(!trapActiveFor(f)){
+          if(r<.22)return 'sk3';
+          if(r<.48)return 'normal';
+          if(r<.62)return 'sk0';
+          if(r<.74)return 'sk1';
+          if(r<.74+P.feintChance*.7)return 'feint';
+          return 'normal';
+        }
+        if(r<.38)return 'normal';
+        if(r<.56)return 'sk0';
+        if(r<.70)return 'sk1';
+        if(r<.70+P.feintChance*.7)return 'feint';
+        return 'normal';
+      }
       if(mode==='first'){
         if(r<.28)return 'normal';
         if(r<.44)return 'sk0';
@@ -2569,6 +3018,7 @@ function aiChooseAttack(f,opp,P){
   return 'approach';
 }
 function aiDo(f,opp,choice,P){
+  if(choice==='sk3'&&trapActiveFor(f))choice='sk0'; // 設置中は再使用不可
   if(choice==='feint'){
     var follow=Math.random()<.4?'stepBack':(Math.random()<.5?'parry':(dist()<=weaponOf(f).reach?'normal':'sk0'));
     startAction(f,'feint',{follow:follow});
@@ -2593,6 +3043,8 @@ function aiDo(f,opp,choice,P){
   }
   f.ai.attackCd=(choice==='approach'||choice==='approachNormal'||choice==='wait')
     ? .3 : P.attackGap*(0.7+Math.random()*0.7)/P.aggression;
+  /* 大手裏剣を置いたらすぐ射撃で圧をかける */
+  if(choice==='sk3'&&weaponOf(f).skills[3].trap)f.ai.attackCd*=.4;
   /* Against a masher, even the strong CPU stops rushing in: offence into
      the mash gets interrupted, so space attacks out and let the parry
      counter do the work. */
@@ -2602,6 +3054,7 @@ function aiDo(f,opp,choice,P){
 function updateAIFor(f,opp,P,dt){
   var ai=f.ai,w=weaponOf(f);
   ai.attackCd-=dt;
+  if(ai.trapThink>0)ai.trapThink-=dt;
 
   // --- slip out of a normal-attack chain the moment hitstun ends ---
   if(ai.escapePending&&canAct(f)){
@@ -2666,6 +3119,12 @@ function updateAIFor(f,opp,P,dt){
         parryChance*=1-P.pierceRead*.7;
         stepChance+=P.pierceRead*.35;
       }
+      if(opp.spec.trap){
+        /* 大手裏剣は手前に設置されるので、その場パリィでは消せない。
+           ステップで位置をずらす方を選ぶ。 */
+        parryChance*=.35;
+        stepChance+=.25;
+      }
       parryChance=Math.min(P.parryCap||1,parryChance);
       var roll=Math.random();
       if(f.weaponId==='dual'&&roll<parryChance*.55){
@@ -2698,6 +3157,21 @@ function updateAIFor(f,opp,P,dt){
         ai.reactKind='stepIn';
       }
       break;
+    }
+  }
+  // --- 大手裏剣への対応: 近づいたらパリィで消すか、無敵ステップで抜ける ---
+  var oTrapR=placedTrapOf(opp);
+  if(oTrapR&&canAct(f)&&ai.trapThink<=0){
+    var tdR=Math.abs(f.x-oTrapR.x);
+    if(tdR<150&&((oTrapR.x-f.x)*f.dir>0||tdR<TRAP_RADIUS+16)){
+      ai.trapThink=.35+Math.random()*.3;
+      var trR=Math.random();
+      if(tdR<=trapEraseRange()&&f.parryCd<=0&&trR<P.parryChance+.18){
+        startAction(f,'parry'); // 設置を消す
+      }else if(tdR<=76&&f.stepCd<=0&&f.bindT<=0&&
+               trR<P.parryChance+.18+P.stepChance+.15){
+        startAction(f,'step',{dir:f.dir}); // 無敵で抜ける
+      }
     }
   }
   // --- escape a long multi-hit once free between hits ---
@@ -2776,7 +3250,8 @@ function updateAIFor(f,opp,P,dt){
            opponent's recovery outlasts its windup, else the multi. */
         var sk3spec=makeSpec(f,'sk3');
         var recoveryLeft=opp.spec?attackTotal(opp)-opp.t:0;
-        if(recoveryLeft>sk3spec.windup+.04&&Math.random()<.45)startAction(f,'sk3');
+        if(recoveryLeft>sk3spec.windup+.04&&Math.random()<.45)
+          startAction(f,trapActiveFor(f)?'sk0':'sk3');
         else startAction(f,reachesFirstStrike(makeSpec(f,'sk1'))?'sk1':'sk0');
       }
       else if(gap<=w.reach+20&&(opp.spec&&!opp.spec.skill||ai.oppNormalStreak>=3))
@@ -2784,7 +3259,8 @@ function updateAIFor(f,opp,P,dt){
       else if(gap<=w.reach)startAction(f,Math.random()<.5?'normal':'sk1');
       else if(f.weaponId==='dual')startAction(f,'sk0');
       else if(gap<=potentialReach(sk2))startAction(f,'sk2');
-      else if(gap<=potentialReach(sk3)+40)startAction(f,'sk3');
+      else if(gap<=potentialReach(sk3)+40)
+        startAction(f,trapActiveFor(f)?'sk0':'sk3');
       if(!heldVsSpam)ai.attackCd=Math.max(ai.attackCd,P.attackGap);
     }
   }
@@ -2817,6 +3293,14 @@ function updateAIFor(f,opp,P,dt){
         startAction(f,'step',{dir:Math.random()<.55?f.dir:-f.dir});
       }
     }
+  }
+  /* 設置物へ歩いて入らない（棒立ちで触れ続けない） */
+  var oTrapM=placedTrapOf(opp);
+  if(oTrapM&&canAct(f)&&ai.moveDir!==0){
+    var toTrapM=oTrapM.x-f.x;
+    var stopAtM=f.parryCd<=0?TRAP_RADIUS+12:TRAP_RADIUS+30;
+    if(Math.sign(ai.moveDir)===Math.sign(toTrapM)&&
+       Math.abs(toTrapM)<stopAtM)ai.moveDir=0;
   }
   f.moveDir=canAct(f)?ai.moveDir:0;
 }
@@ -2880,7 +3364,8 @@ function updateFighter(f,dt){
         var segP=s.active/s.hits;
         for(var pi=0;pi<s.hits;pi++){
           if(!f.thrown[pi]&&f.t>=s.windup+pi*segP){
-            f.thrown[pi]=true;spawnProjectile(f,s);
+            f.thrown[pi]=true;
+            if(s.trap)spawnTrap(f,s);else spawnProjectile(f,s);
           }
         }
       }
@@ -2899,8 +3384,9 @@ function updateFighter(f,dt){
     if(f.parryResolved&&f.counterStepSpeed>0&&f.bindT<=0&&dist()>f.counterTargetGap)
       f.vx=f.dir*f.counterStepSpeed; // パリィ成功後の踏み込み補正
     // Success: short recovery so a normal / single-skill counter can start.
+    // Trap erase only: same short recovery, but no counter right.
     // Whiff: a little longer, but never long enough to guarantee a heavy skill.
-    var total=f.parryResolved?w.parryWin+.16
+    var total=(f.parryResolved||f.parryEraseOnly)?w.parryWin+.16
       :w.parryWin+.24+(w.parryWhiffExtra||0);
     if(f.t>=total){
       f.state='idle';f.action=null;f.t=0;
@@ -2908,7 +3394,7 @@ function updateFighter(f,dt){
       /* Reading a spammed normal earns a quicker next parry, so the defender
          can keep answering the mash; parrying skills keeps the full wait. */
       if(f.parryResolved&&f.parryVsNormal)f.parryCd*=.5;
-      f.parryVsNormal=false;
+      f.parryVsNormal=false; f.parryEraseOnly=false;
       if(f.bufferedAction){
         var buf=f.bufferedAction; f.bufferedAction=null;
         startAction(f,buf);
@@ -3025,7 +3511,8 @@ function update(dt){
   updateFighter(player,dt);
   updateFighter(cpu,dt);
   separate();
-  if(phase==='fight'){resolveHits();updateProjectiles(dt);}
+  if(phase==='fight'){resolveHits();updateProjectiles(dt);updateTraps(dt);}
+  else if(traps.length)updateTraps(dt); // 決着後も残り時間で消える
   if(net.enabled&&net.role==='host'&&netConnected()&&
      (phase==='count'||phase==='fight'||phase==='ended')){
     net.snapTimer+=dt;
@@ -3537,6 +4024,36 @@ function draw(){
     }
     ctx.restore();
   });
+  traps.forEach(function(t){
+    ctx.save();
+    if(t.placed){
+      /* 設置範囲と残り時間 */
+      ctx.strokeStyle='rgba(255,93,115,.35)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(t.x,GROUND+10,TRAP_RADIUS+8,11,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle=t.color;ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.arc(t.x,t.y,48,-Math.PI/2,
+        -Math.PI/2+Math.PI*2*Math.max(0,Math.min(1,t.life/TRAP_LIFE)));
+      ctx.stroke();
+    }else{
+      ctx.strokeStyle='rgba(255,93,115,.5)';ctx.lineWidth=4;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(t.x-(t.vx>0?52:-52),t.y);ctx.lineTo(t.x,t.y);ctx.stroke();
+    }
+    ctx.translate(t.x,t.y);
+    ctx.shadowColor=t.color;ctx.shadowBlur=18;
+    ctx.fillStyle=t.color;
+    ctx.rotate(globalT*13*(t.owner&&!t.owner.isPlayer?-1:1));
+    for(var i=0;i<4;i++){
+      ctx.save();ctx.rotate(i*Math.PI/2);
+      ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(42,0);ctx.lineTo(0,9);
+      ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#ffe9ec';
+    ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  });
   particles.forEach(function(p){
     ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
@@ -3557,7 +4074,7 @@ function draw(){
 function resetFighters(){
   player=makeFighter('player',playerWeaponId);
   cpu=makeFighter('cpu',cpuWeaponId);
-  particles=[];floaters=[];afterimages=[];projectiles=[];fightTime=0;result=null;resultReason=null;shake=0;
+  particles=[];floaters=[];afterimages=[];projectiles=[];traps=[];fightTime=0;result=null;resultReason=null;shake=0;
   matchStats=freshStats();
   playerParryThisMatch=0;freezeT=0;justUnlockedUniques=[];beaterJustUnlocked=false;finishCandidate=null;
   document.getElementById('awaken-overlay').hidden=true;
@@ -3657,7 +4174,7 @@ function toReady(rerollCpu){
       ?'武器を選んで「準備OK」を押してね。相手：<b>'+net.peerName+'</b>（'+cpuDisplayName()+'）。'
       :'ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。');
   }else{
-    setStatus('武器と決着モードを選んで「開始する（Enter）」を押してね。CPUの武器は'+cpuDisplayName()+'。');
+    setStatus('武器と決着モードを選んで「開始する（'+keyLabel(keybinds.start)+'）」を押してね。CPUの武器は'+cpuDisplayName()+'。');
   }
   updateHUD();
 }
@@ -3723,9 +4240,7 @@ document.getElementById('mute-btn').addEventListener('click',function(){
 });
 
 /* ---------- input: keyboard + touch (no stuck inputs) ---------- */
-var KEYMAP={KeyJ:'normal',KeyK:'parry',KeyL:'step',
-            KeyU:'sk0',KeyI:'sk1',KeyO:'sk2',KeyP:'sk3',
-            Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
+/* キー割り当ては keybinds（キー配置設定）で管理する */
 function syncBinaryAxis(){
   if(stickPointerId!==null)return; // スティック操作中はアナログ量を優先
   input.axis=(input.right?1:0)-(input.left?1:0);
@@ -3738,19 +4253,22 @@ function clearInputs(){
   if(changed)onMoveInputChange();
 }
 window.addEventListener('keydown',function(e){
-  if(modalOpen)return; // モーダル中はEnter/R/操作キーを無効化（Esc・閉じるは有効）
+  if(modalOpen)return; // モーダル中は開始/リトライ/操作キーを無効化（Esc・閉じるは有効）
   var tag=e.target&&e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA')return; // 表示名・コード入力中はゲーム操作にしない
-  if(e.code==='ArrowLeft'||e.code==='KeyA'){
+  if(e.ctrlKey||e.metaKey||e.altKey)return; // ブラウザショートカットを邪魔しない
+  var action=actionForCode(e.code);
+  if(!action)return;
+  if(action==='left'){
     if(!input.left){input.left=true;syncBinaryAxis();onMoveInputChange();}
     e.preventDefault();
   }
-  else if(e.code==='ArrowRight'||e.code==='KeyD'){
+  else if(action==='right'){
     if(!input.right){input.right=true;syncBinaryAxis();onMoveInputChange();}
     e.preventDefault();
   }
-  else if(KEYMAP[e.code]&&!e.repeat){playerAction(KEYMAP[e.code]);}
-  else if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  else if(action==='retry'){
+    if(e.repeat)return;
     if(net.enabled){
       if(phase==='ended'&&net.waitingCpu){e.preventDefault();beginWaitingCpuFight();}
       else if(phase==='ended'){e.preventDefault();setOnlineReady(true);}
@@ -3758,25 +4276,33 @@ window.addEventListener('keydown',function(e){
     }
     // Retry shortcut: same weapons / mode / difficulty, from the countdown.
     // Only during a fight or after it ends; the countdown phase that follows
-    // ignores further R presses, and key-repeat (long press) is ignored too,
-    // so holding or mashing R cannot restart over and over.
+    // ignores further presses, and key-repeat (long press) is ignored too,
+    // so holding or mashing the key cannot restart over and over.
     if(phase==='fight'||phase==='ended'){e.preventDefault();startDuel();}
   }
-  else if(e.code==='Enter'&&net.enabled&&netConnected()&&phase==='ready'){
-    e.preventDefault();toggleOnlineReady();
+  else if(action==='start'){
+    if(net.enabled&&netConnected()&&phase==='ready'){
+      e.preventDefault();toggleOnlineReady();
+    }else if(phase==='ready'){
+      // Start shortcut (ready phase only). preventDefault stops the focused
+      // button (weapon/mode/etc.) from also receiving a click, so the start
+      // key only starts the duel instead of selecting and starting at once.
+      e.preventDefault();startDuel();
+    }else{
+      e.preventDefault(); // Space等に割り当てた場合のページスクロール防止
+    }
   }
-  else if(e.code==='Enter'&&phase==='ready'){
-    // Start shortcut (ready phase only). preventDefault stops the focused
-    // button (weapon/mode/etc.) from also receiving a click, so Enter only
-    // starts the duel instead of selecting and starting at once.
-    e.preventDefault();startDuel();
+  else{
+    e.preventDefault(); // Space等に割り当てた場合のページスクロール防止
+    if(!e.repeat)playerAction(action);
   }
 });
 window.addEventListener('keyup',function(e){
-  if(e.code==='ArrowLeft'||e.code==='KeyA'){
+  var action=actionForCode(e.code);
+  if(action==='left'){
     if(input.left){input.left=false;syncBinaryAxis();onMoveInputChange();}
   }
-  if(e.code==='ArrowRight'||e.code==='KeyD'){
+  if(action==='right'){
     if(input.right){input.right=false;syncBinaryAxis();onMoveInputChange();}
   }
 });
@@ -4151,7 +4677,11 @@ function sendSnapshot(){
     status:net.guestStatus,events:net.events,
     p:fighterSnap(player),c:fighterSnap(cpu),
     proj:projectiles.map(function(pr){return{x:Math.round(pr.x),y:pr.y,
-      vx:Math.round(pr.vx),color:pr.color,skill:pr.skill};})});
+      vx:Math.round(pr.vx),color:pr.color,skill:pr.skill};}),
+    traps:traps.map(function(t){return{x:Math.round(t.x*10)/10,y:t.y,
+      vx:Math.round(t.vx),placed:t.placed,
+      life:Math.round(t.life*100)/100,color:t.color,
+      owner:t.owner&&t.owner.isPlayer?1:0};})});
   net.events=[];
 }
 function applyFighterSnap(view,snap){
@@ -4176,6 +4706,10 @@ function applySnapshot(msg){
   projectiles=(msg.proj||[]).map(function(pr){
     return{x:W-pr.x,y:pr.y,vx:-pr.vx,color:pr.color,skill:pr.skill,
       owner:null,spec:null,travel:0,maxTravel:0,decayFactor:1};
+  });
+  traps=(msg.traps||[]).map(function(t){
+    return{x:W-t.x,y:t.y,vx:-t.vx,placed:!!t.placed,life:t.life||0,
+      color:t.color,owner:null,guestOwner:t.owner?0:1,spec:null};
   });
   player.dir=1;cpu.dir=-1;
   if(msg.status){
@@ -4215,6 +4749,9 @@ function guestUpdate(dt){
   }
   player.t+=dt;cpu.t+=dt;
   projectiles.forEach(function(pr){pr.x+=pr.vx*dt;});
+  traps.forEach(function(t){
+    if(t.placed)t.life=Math.max(0,t.life-dt);else t.x+=t.vx*dt;
+  });
   if(player.flash>0)player.flash-=dt;
   if(cpu.flash>0)cpu.flash-=dt;
   var curr=net.snapCurr,prev=net.snapPrev;
@@ -4717,6 +5254,7 @@ function frame(ts){
 }
 setDifficulty('normal',false);
 renderSetup();
+applyKeyLabels();
 updateHUD();
 requestAnimationFrame(frame);
 
@@ -4732,7 +5270,11 @@ function snapshot(){
     divineUnlockEligible:divineUnlockEligible,
     visibleWeapons:visibleWeapons().map(function(w){return w.id;}),
     cpuDisplayName:cpuDisplayName(),projectiles:projectiles.length,
+    traps:traps.map(function(t){return{x:Math.round(t.x),placed:t.placed,
+      life:Math.round(t.life*100)/100,
+      owner:t.owner?(t.owner.isPlayer?'player':'cpu'):null};}),
     playerWeapon:playerWeaponId,cpuWeapon:cpuWeaponId,
+    keybinds:Object.assign({},keybinds),
     net:{enabled:net.enabled,role:net.role,state:net.state,ping:net.ping,
       pcState:net.pc?net.pc.connectionState:null,
       iceState:net.pc?net.pc.iceConnectionState:null,
@@ -4767,6 +5309,7 @@ window.__duel={
     unique:!!w.unique,firstAdjust:w.firstAdjust||1,
     normalDmg:w.normal.dmg,
     skills:w.skills.map(function(s,i){return{name:s.name,hits:s.hits,dmg:s.dmg,
+      trap:!!s.trap,
       total:s.dmg*s.hits,firstTotal:Math.round(s.dmg*FIRST_DMG_MULT['sk'+i]*(w.firstAdjust||1))*s.hits};})};}),
   firstStrikeThreshold:FIRST_STRIKE_THRESHOLD,hpMax:HP_MAX,
   setUnlocks:function(u){
@@ -4833,7 +5376,9 @@ window.__duel={
         skillStarted:matchStats.skillStarted,skillLanded:matchStats.skillLanded,
         strikeSkillStarted:matchStats.strikeSkillStarted,
         strikeSkillLanded:matchStats.strikeSkillLanded,
-        strikeDecisions:matchStats.strikeDecisions},
+        strikeDecisions:matchStats.strikeDecisions,
+        trapThrown:matchStats.trapThrown,trapErased:matchStats.trapErased,
+        trapHits:matchStats.trapHits,trapDamage:matchStats.trapDamage},
       time:Math.round(fightTime*10)/10,playerHp:player.hp,cpuHp:cpu.hp};
     playerWeaponId=keep.pw;cpuWeaponId=keep.cw;mode=keep.mode;difficulty=keep.diff;
     pendingDifficulty=keep.pending;matchDifficulty=keep.match;
