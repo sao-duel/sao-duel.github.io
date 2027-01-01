@@ -27,7 +27,7 @@
 2. このフォルダの**全ファイル**をリポジトリのルートにアップロードする（`index.html` がルート直下に来ること）。
 3. リポジトリの **Settings → Pages** で、Source を「Deploy from a branch」、Branch を `main` / `/ (root)` にして保存する。
 4. 数分後、`https://<ユーザー名>.github.io/<リポジトリ名>/` で公開される。
-5. 公開URLが確定したら、`share.html` と `index.html` の `og:image` / `twitter:image` を**絶対URL**（例: `https://<ユーザー名>.github.io/<リポジトリ名>/ogp.png`）に差し替え、`og:url` も追加する（相対パスのままだと一部のSNSで画像が表示されません）。
+5. 公開URLは https://sao-duel.github.io/ 。`og:image` / `twitter:image` / `og:url` は絶対URL設定済み。SNS共有には https://sao-duel.github.io/share.html を使う。
 
 SNSで共有するときは `share.html` のURLを貼ると、OGP画像付きで表示されてゲーム本体へ遷移します。
 
