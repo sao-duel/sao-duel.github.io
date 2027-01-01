@@ -424,7 +424,7 @@
     音は自作の合成SEのみ。試合数などの記録だけがこの端末に保存されます。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.8</span>
+    <span id="version-label">ver.9</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -447,8 +447,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.8';
+var VERSION='ver.9';
 var CHANGELOG=[
+  {version:'ver.9',text:'解放条件を調整'},
   {version:'ver.8',text:'実況でボタン位置がずれる不具合ほか修正'},
   {version:'ver.7',text:'AI制作である旨の表記を追加'},
   {version:'ver.6',text:'解放・記録が更新で消えないよう保存を強化'},
@@ -626,8 +627,9 @@ var matchDifficulty='normal';   // 試合開始時の難易度（解放・記録
    項目欠けでも、もう片方（や旧キー名の残骸）から復旧する。
    NEW表示だけは選択で消せるようマージ対象外とし、現在の値を優先する
    （消えたNEWが古い保存から復活しない）。
-   strongSinceDivineは出現時に0へ戻る仕様のため、そのリセット時だけ
-   現在値を優先し、旧キーの残骸でも巻き戻らないようにする。 */
+   strongSinceDivineは保存互換のため残すカウンタで、出現判定には使わない
+   （神聖剣戦の決着時に0へ戻る）。そのリセット時だけ現在値を優先し、
+   旧キーの残骸でも巻き戻らないようにする。 */
 var SAVE_KEY='sao-duel-unlocks-v1'; // 既存プレイヤーの保存キー。絶対に変えない
 var SAVE_BACKUP_KEY='sao-duel-unlocks-v1-backup';
 var SAVE_KEY_PREFIX='sao-duel-unlocks';
@@ -751,6 +753,11 @@ function saveUnlocks(){
 }
 loadUnlocks();
 var playerParryThisMatch=0,freezeT=0,divineJustUnlocked=false;
+/* 神聖剣CPUの今回の出現が解放対象かどうか。出現した試合のカウントダウン
+   開始時にtrueになり、リトライ（Rキー／再戦ボタン等で同じ出現のまま
+   やり直す）と「最初から」「設定を変える」での出現終了でfalseになる。
+   次に新たに出現した試合では改めてtrueになる。保存はしない。 */
+var divineUnlockEligible=false;
 function visibleWeapons(){
   return WEAPONS.filter(function(w){
     if(!w.unique)return true;
@@ -1382,9 +1389,11 @@ function checkEnd(cleanHits){
     if(cpuWeaponId==='divine'){
       unlocks.strongSinceDivine=0;
       strongSinceDivineResetPending=true; // 保存マージでリセット前の値に戻さない
-      /* 出現後に難易度を下げて勝っても解放されないよう、
-         試合開始時の難易度が「強い」場合だけ解放する */
-      if(result==='win'&&matchDifficulty==='strong'&&!unlocks.divine){
+      /* 解放は、出現した試合を一度もリトライせずに勝ったときだけ。
+         出現後に難易度を下げて勝っても解放されないよう、
+         試合開始時の難易度が「強い」ことも条件にする。
+         敗北・引き分け、リトライ後の再戦での勝利では解放しない。 */
+      if(result==='win'&&matchDifficulty==='strong'&&divineUnlockEligible&&!unlocks.divine){
         unlocks.divine=true;unlocks.newDivine=true;divineJustUnlocked=true;
       }
     }else if(matchDifficulty==='strong'){
@@ -2310,12 +2319,17 @@ function startDuel(){
   var fromReady=phase==='ready';
   difficulty=pendingDifficulty;
   matchDifficulty=difficulty;
-  if(fromReady&&difficulty==='strong'&&
-     (unlocks.strongSinceDivine>=10||Math.random()<1/8)){
-    /* 神聖剣CPUは難易度「強い」の試合開始時に1回だけ1/8で出現。
-       強いCPU戦を10戦終えても出現しなければ次戦は必ず出現する
-       （救済は表示しない）。再戦・リトライでは抽選し直さない。 */
-    cpuWeaponId='divine';
+  if(fromReady){
+    /* 神聖剣CPUは難易度「強い」の試合開始時に1回だけ1/8で出現する
+       （確定出現の救済はない）。再戦・リトライでは抽選し直さない。
+       選択画面からの開始で神聖剣が相手なら、それが今回の出現であり
+       ノーリトライ勝利で解放対象になる。 */
+    if(difficulty==='strong'&&Math.random()<1/8)cpuWeaponId='divine';
+    divineUnlockEligible=(cpuWeaponId==='divine');
+  }else{
+    /* 試合中・決着後のリトライ／再戦は同じ出現のやり直しなので、
+       その出現に対する挑戦は解放対象外になる。 */
+    divineUnlockEligible=false;
   }
   resetFighters();
   document.getElementById('setup-panel').hidden=true;
@@ -2333,6 +2347,7 @@ function startDuel(){
 }
 function toReady(rerollCpu){
   phase='ready';
+  divineUnlockEligible=false; // 「最初から」「設定を変える」で今回の出現は終了
   difficulty=pendingDifficulty;
   syncDifficultyUI();
   if(rerollCpu)rollCpuWeapon();
@@ -2472,6 +2487,7 @@ function snapshot(){
       newDivine:unlocks.newDivine,matches:unlocks.matches,
       strongSinceDivine:unlocks.strongSinceDivine},
     playerParryThisMatch:playerParryThisMatch,
+    divineUnlockEligible:divineUnlockEligible,
     visibleWeapons:visibleWeapons().map(function(w){return w.id;}),
     cpuDisplayName:cpuDisplayName(),
     playerWeapon:playerWeaponId,cpuWeapon:cpuWeaponId,
@@ -2484,6 +2500,7 @@ function snapshot(){
 }
 function restoreReady(){
   autoPlayer=false;cpuFrozen=false;muted=false;
+  divineUnlockEligible=false;
   phase='ready';difficulty=pendingDifficulty;syncDifficultyUI();resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
@@ -2507,8 +2524,10 @@ window.__duel={
   reloadUnlocks:function(){loadUnlocks();renderSetup();return snapshot();},
   rollCpu:function(){rollCpuWeapon();return cpuWeaponId;},
   realMatch:function(pw,cw,fightMode,gap){
-    // cpuFrozen/autoPlayer を立てない実試合相当（解放判定の検証用）
+    // cpuFrozen/autoPlayer を立てない実試合相当（解放判定の検証用）。
+    // 神聖剣相手なら「新たに出現した試合」として解放対象から始める。
     playerWeaponId=pw;cpuWeaponId=cw;mode=fightMode||'half';
+    divineUnlockEligible=(cw==='divine');
     muted=true;autoPlayer=false;cpuFrozen=false;
     difficulty=pendingDifficulty;matchDifficulty=difficulty;
     resetFighters();phase='fight';fightTime=0;
@@ -2530,6 +2549,7 @@ window.__duel={
   input:input,
   setupFight:function(pw,cw,fightMode,gap){
     playerWeaponId=pw;cpuWeaponId=cw;mode=fightMode||'half';
+    divineUnlockEligible=false; // 検証用の固定試合は解放対象にしない
     muted=true;autoPlayer=false;cpuFrozen=true;
     difficulty=pendingDifficulty;matchDifficulty=difficulty;
     resetFighters();phase='fight';fightTime=0;
