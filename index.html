@@ -669,7 +669,7 @@
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.19</span>
+    <span id="version-label">ver.20</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -723,8 +723,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.19';
+var VERSION='ver.20';
 var CHANGELOG=[
+  {version:'ver.20',text:'解放条件を調整'},
   {version:'ver.19',text:'iOSでHPバーがステータスバーに隠れる問題を修正'},
   {version:'ver.18',text:'新要素と新難易度を追加、バランス調整'},
   {version:'ver.17',text:'武器種を追加（クロー・投剣・鞭）、バランス調整'},
@@ -1140,6 +1141,9 @@ var DIFFS={
 var difficulty='normal',mode='half';
 var pendingDifficulty='normal'; // 選択中の難易度。試合中の変更は次戦から反映
 var matchDifficulty='normal';   // 試合開始時の難易度（解放・記録判定用）
+/* 解放条件の「強い以上」判定。試合開始時の難易度（matchDifficulty）で
+   判定し、試合中の難易度変更（pendingDifficulty）では満たさない。 */
+function isStrongPlusDifficulty(d){return d==='strong'||d==='beater';}
 /* --- ユニークスキル解放状態（この端末に保存。壊れていても通常武器で遊べる） ---
    アップデートで解放・記録が消えないよう、保存キーは変えずに
    メイン＋バックアップの二重保存と、読み込み・保存時のマージを行う。
@@ -1332,11 +1336,11 @@ var finishCandidate=null;
    やり直す）と「最初から」「設定を変える」での出現終了でfalseになる。
    次に新たに出現した試合では改めてtrueになる。保存はしない。 */
 var divineUnlockEligible=false;
-/* 開始時に行った出現抽選の結果は、その試合が決着するまで固定する。
-   カウントダウン中に「最初から」へ戻って再開始しても抽選を引き直せず、
-   中断した出現は解放対象にもならない。決着で解除され、次の開始で
-   改めて抽選する。 */
-var divineRollLocked=false,divineLockedCpuWeaponId=null;
+/* 開始時に行ったユニークCPU出現抽選の結果は、その試合が決着するまで
+   固定する。カウントダウン中に「最初から」へ戻って再開始しても抽選を
+   引き直せず、中断した出現は解放対象にもならない。決着で解除され、
+   次の開始で改めて抽選する。 */
+var uniqueCpuRollLocked=false,lockedCpuWeaponId=null;
 function visibleWeapons(){
   return WEAPONS.filter(function(w){
     return !w.unique||!!unlocks[w.id];
@@ -1367,7 +1371,7 @@ var net={enabled:false,role:null,state:'idle',sb:null,signalCh:null,queueCh:null
 net.myId='u'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function netConnected(){return net.state==='lobby'||net.state==='fighting';}
 var playerWeaponId='sword';
-var cpuWeaponId=randomNormalWeaponId(); // 通常武器のみ（神聖剣は抽選で別途）
+var cpuWeaponId=randomNormalWeaponId(); // 通常武器のみ（ユニークCPUは開始時の抽選で別途）
 var phase='ready'; // ready | count | fight | ended
 var countT=0,countShown=0,fightTime=0,endT=0,result=null,shake=0,globalT=0;
 var resultReason=null; // {player:'strike'|'half'|'full'|null, cpu:...} その側が決着条件を満たした理由
@@ -1401,7 +1405,7 @@ function makeSpec(f,kind){
 }
 function makeFighter(side,weaponId){
   return {
-    side:side, isPlayer:side==='player', weaponId:weaponId,
+    isPlayer:side==='player', weaponId:weaponId,
     x:side==='player'?250:590, dir:side==='player'?1:-1,
     hp:HP_MAX, state:'idle', action:null, spec:null, t:0, vx:0, knock:0,
     landed:false, parryResolved:false, swings:[], thrown:[], actionId:0,
@@ -1532,8 +1536,7 @@ function syncScrollLock(){
   if(!document.body||!document.body.style)return;
   var shouldLock=(phase==='count'||phase==='fight');
   if(shouldLock&&scrollLockY===null){
-    var hp=document.getElementById('hp-panel');
-    if(hp&&hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+    scrollToHpPanel();
     scrollLockY=window.scrollY||document.documentElement.scrollTop||0;
     document.body.style.position='fixed';
     document.body.style.top=(-scrollLockY)+'px';
@@ -1748,19 +1751,22 @@ function setMode(m){
   setStatus('決着モード：<b>'+MODES[m].label+'</b>。'+MODES[m].desc);
 }
 function rollCpuWeapon(){
-  /* CPUの通常武器（15種）を抽選する。神聖剣CPUの出現判定はここでは行わず、
-     試合開始時に1回だけ行う（難易度切替のたびに抽選し直して出現を
-     狙う抜け道を防ぐため）。 */
+  /* CPUの通常武器（15種）を抽選する。ユニークCPUの出現判定はここでは
+     行わず、試合開始時に1回だけ行う（難易度切替のたびに抽選し直して
+     出現を狙う抜け道を防ぐため）。 */
   cpuWeaponId=randomNormalWeaponId();
   if(phase==='ready'){cpu=makeFighter('cpu',cpuWeaponId);}
 }
-/* パリィ成功時: 片手直剣で1試合に7回決めると二刀流に覚醒する
-   （解放済みのセーブはそのまま維持される）。
+/* パリィ成功時: 強い以上（強い／ビーター）で開始した試合で、片手直剣で
+   1試合に7回決めると二刀流に覚醒する（解放済みのセーブはそのまま維持）。
+   弱い／普通で開始した試合のパリィは数えず、試合中に難易度を上げても
+   その試合では満たさない（開始時の難易度で判定）。
    覚醒自体にダメージや確定反撃は付けない（通常のパリィ反撃上限のまま）。 */
 function onParrySuccess(def){
-  if(net.enabled)return; // オンラインでは解放条件は発動しない
+  if(net.enabled)return; // オンライン・待機中CPU戦では解放条件は発動しない
   if(!def.isPlayer||autoPlayer||cpuFrozen||phase!=='fight')return;
   if(player.weaponId!=='sword')return;
+  if(!isStrongPlusDifficulty(matchDifficulty))return;
   playerParryThisMatch++;
   if(playerParryThisMatch>=7&&!unlocks.dual){
     unlockUnique('dual');
@@ -2310,7 +2316,7 @@ function checkEnd(cleanHits){
   }
   if(!pDown&&!cDown)return;
   phase='ended'; endT=0;
-  divineRollLocked=false;divineLockedCpuWeaponId=null; // 決着したので次の開始で改めて抽選できる
+  uniqueCpuRollLocked=false;lockedCpuWeaponId=null; // 決着したので次の開始で改めて抽選できる
   resultReason={player:pReason,cpu:cReason};
   result=pDown&&cDown?'draw':(cDown?'win':'lose');
   if(!autoPlayer&&!cpuFrozen&&!net.enabled){
@@ -2325,27 +2331,34 @@ function checkEnd(cleanHits){
          試合開始時の難易度が「強い」以上であることも条件にする
          （ビーターで出現した神聖剣へのノーリトライ勝利でも解放可）。
          敗北・引き分け、リトライ後の再戦での勝利では解放しない。 */
-      if(result==='win'&&(matchDifficulty==='strong'||matchDifficulty==='beater')&&
+      if(result==='win'&&isStrongPlusDifficulty(matchDifficulty)&&
          divineUnlockEligible)unlockUnique('divine');
-    }else if(matchDifficulty==='strong'||matchDifficulty==='beater'){
+    }else if(isStrongPlusDifficulty(matchDifficulty)){
       unlocks.strongSinceDivine++;
     }
     if(result==='win'){
-      /* 隠しユニークの解放カウンタ（条件はゲーム内に書かない） */
+      /* 隠しユニークの解放カウンタ（条件はゲーム内に書かない）。
+         暗黒剣（全損50勝）と会心撃（初撃10%超え100回）は難易度不問。
+         それ以外（抜刀術・無限槍・手裏剣術）は強い以上（強い／ビーター）
+         で開始した試合だけ加算・解放する。試合中に難易度を上げても
+         その試合では数えない（開始時の難易度で判定）。
+         既存カウンタ値と解放済み武器は維持し、弱い／普通の達成では
+         増やさない（減らしもしない）。 */
+      var strongPlus=isStrongPlusDifficulty(matchDifficulty);
       if(mode==='full')unlocks.fullWins++;
-      if(playerWeaponId==='longlance'&&player.hp>=HP_MAX)
+      if(strongPlus&&playerWeaponId==='longlance'&&player.hp>=HP_MAX)
         unlocks.lanceNoDamageWins++;
-      if(finishCandidate&&finishCandidate.weaponId==='katana'&&
+      if(strongPlus&&finishCandidate&&finishCandidate.weaponId==='katana'&&
          finishCandidate.kind==='sk3')unlocks.katanaHeavyFinish++;
-      if(finishCandidate&&finishCandidate.weaponId==='throwing'&&
+      if(strongPlus&&finishCandidate&&finishCandidate.weaponId==='throwing'&&
          finishCandidate.gap>=180)unlocks.throwFarFinish++; // 全近接武器のリーチ超え
       if(mode==='first'&&resultReason.cpu==='strike'&&
          player.attackDamageDealt>FIRST_STRIKE_THRESHOLD)
         unlocks.firstStrikeFinishes++;
-      if(unlocks.katanaHeavyFinish>=10)unlockUnique('battou');
+      if(strongPlus&&unlocks.katanaHeavyFinish>=10)unlockUnique('battou');
       if(unlocks.fullWins>=50)unlockUnique('dark');
-      if(unlocks.lanceNoDamageWins>=2)unlockUnique('infinite');
-      if(unlocks.throwFarFinish>=10)unlockUnique('shuriken');
+      if(strongPlus&&unlocks.lanceNoDamageWins>=2)unlockUnique('infinite');
+      if(strongPlus&&unlocks.throwFarFinish>=10)unlockUnique('shuriken');
       if(unlocks.firstStrikeFinishes>=100)unlockUnique('kaishin');
     }
     checkBeaterUnlock();
@@ -3555,6 +3568,32 @@ function resetFighters(){
   net.delayedInput={left:false,right:false,axis:0};
   net.remoteInput={left:false,right:false,axis:0};
 }
+/* 選択画面へ戻す共通処理（オンライン系の各遷移で使う）。
+   ステータス文や難易度などの個別処理は呼び出し側で行う。 */
+function showSetupScreen(){
+  phase='ready';
+  document.getElementById('setup-panel').hidden=false;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  resetFighters();renderSetup();
+}
+/* カウントダウン表示の共通処理（CPU戦・オンラインのホスト開始）。
+   ゲスト側は受信スナップショットで表示を合わせるため対象外。 */
+function beginCountdown(subText){
+  document.getElementById('setup-panel').hidden=true;
+  document.getElementById('start-overlay').hidden=true;
+  document.getElementById('result-overlay').hidden=true;
+  document.getElementById('count-overlay').hidden=false;
+  document.getElementById('count-sub').textContent=subText;
+  phase='count';countT=3.0;countShown=0;
+  document.getElementById('count-num').textContent='3';
+}
+/* 試合画面の上部（HPバー）へスクロールする */
+function scrollToHpPanel(){
+  var hp=document.getElementById('hp-panel');
+  if(hp&&hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+}
 function startDuel(){
   if(modalOpen)return;
   if(net.enabled&&!net.waitingCpuStart){toggleOnlineReady();return;}
@@ -3563,12 +3602,13 @@ function startDuel(){
   difficulty=net.waitingCpuStart?'normal':pendingDifficulty;
   matchDifficulty=difficulty;
   if(fromReady){
-    /* 神聖剣CPUは難易度「強い」以上の試合開始時に1回だけ抽選で出現する
-       （確定出現の救済はない）。再戦・リトライでは抽選し直さない。
-       選択画面からの開始で神聖剣が相手なら、それが今回の出現であり
+    /* ユニークCPU（神聖剣・二刀流）は難易度「強い」以上の試合開始時に
+       1回だけ抽選で出現する（確定出現の救済はない）。
+       再戦・リトライでは抽選し直さない。選択画面からの開始で
+       神聖剣が相手なら、それが今回の出現であり
        ノーリトライ勝利で解放対象になる。 */
-    if(!divineRollLocked){
-      divineRollLocked=true;
+    if(!uniqueCpuRollLocked){
+      uniqueCpuRollLocked=true;
       /* 出現抽選: 強いでは通常15種＋神聖剣の16種同率（神聖剣1/16）、
          ビーターでは通常15種＋神聖剣＋二刀流の17種同率（各1/17）。
          通常武器は選択画面で抽選済みの1種を保持する形で同率になる
@@ -3578,7 +3618,7 @@ function startDuel(){
       if(difficulty==='strong'&&roll<1/16)cpuWeaponId='divine';
       else if(difficulty==='beater'&&roll<1/17)cpuWeaponId='divine';
       else if(difficulty==='beater'&&roll<2/17)cpuWeaponId='dual';
-      divineLockedCpuWeaponId=cpuWeaponId;
+      lockedCpuWeaponId=cpuWeaponId;
       divineUnlockEligible=(cpuWeaponId==='divine');
     }
     /* 中断後の再開始では抽選結果をそのまま使う（引き直し不可）。
@@ -3589,20 +3629,13 @@ function startDuel(){
     divineUnlockEligible=false;
   }
   resetFighters();
-  document.getElementById('setup-panel').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=false;
-  document.getElementById('count-sub').textContent=
-    WEAPON_BY_ID[playerWeaponId].name+' vs '+WEAPON_BY_ID[cpuWeaponId].name+'・'+MODES[mode].label;
-  phase='count';countT=3.0;countShown=0;
-  document.getElementById('count-num').textContent='3';
+  beginCountdown(WEAPON_BY_ID[playerWeaponId].name+' vs '+
+    WEAPON_BY_ID[cpuWeaponId].name+'・'+MODES[mode].label);
   setStatus(net.waitingCpu
     ?'マッチ待機中…CPU戦開始。相手が見つかったらオンライン対戦へ移るよ。'
     :'カウントダウン中…構えて。');
   renderSetup();updateHUD();syncQueueBanner();
-  var hp=document.getElementById('hp-panel');
-  if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+  scrollToHpPanel();
 }
 function toReady(rerollCpu){
   phase='ready';
@@ -3612,7 +3645,7 @@ function toReady(rerollCpu){
   /* 抽選固定中は同じ相手のまま。オンライン相手の武器に置き換わって
      いる場合だけ通常武器へ戻す（抽選の消費自体は維持）。 */
   if(rerollCpu&&!net.enabled&&
-     (!divineRollLocked||cpuWeaponId!==divineLockedCpuWeaponId))rollCpuWeapon();
+     (!uniqueCpuRollLocked||cpuWeaponId!==lockedCpuWeaponId))rollCpuWeapon();
   resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
@@ -3978,12 +4011,7 @@ function handlePeerDisconnect(msg){
 }
 function failOnline(msg){
   cleanupConnection();
-  phase='ready';
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  resetFighters();renderSetup();
+  showSetupScreen();
   net.statusText=msg;
   setStatus('<span class="warn">'+escapeHtml(msg)+'</span>');
   updateOnlineUI();
@@ -3991,12 +4019,8 @@ function failOnline(msg){
 function cancelOnline(){
   cleanupConnection();
   net.statusText='キャンセルしました。';
-  phase='ready';difficulty=pendingDifficulty;
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('start-overlay').hidden=true;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  resetFighters();renderSetup();
+  difficulty=pendingDifficulty;
+  showSetupScreen();
   setStatus('キャンセルしました。');
   updateOnlineUI();
 }
@@ -4019,12 +4043,7 @@ function nextRandomBattle(){
   if(net.dc&&net.dc.readyState==='open')sendDc({t:'bye'});
   cleanupConnection();
   net.enabled=true;net.statusText='';
-  phase='ready';
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  resetFighters();renderSetup();
+  showSetupScreen();
   setStatus('次の相手を探してる…武器は<b>'+escapeHtml(WEAPON_BY_ID[playerWeaponId].name)+'</b>のまま。');
   updateOnlineUI();
   randomMatch();
@@ -4048,24 +4067,15 @@ function beginWaitingCpuFight(){
   syncQueueBanner();updateOnlineUI();
 }
 function backToWaitingSetup(){
-  phase='ready';
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  resetFighters();renderSetup();
+  showSetupScreen();
   setStatus('ランダムマッチ待機中…相手を探してる。待機中にCPUとも戦える。');
   updateOnlineUI();
 }
 function interruptWaitingCpuForMatch(){
   if(!net.waitingCpu)return;
   net.waitingCpu=false;net.waitingCpuStart=false;
-  phase='ready';difficulty=pendingDifficulty;
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  resetFighters();renderSetup();
+  difficulty=pendingDifficulty;
+  showSetupScreen();
   setStatus('相手が見つかった！CPU戦を中断してオンライン対戦の準備へ移るよ。');
   syncQueueBanner();
 }
@@ -4073,12 +4083,7 @@ function setOpponentMode(which){
   if(which==='online'){
     if(net.enabled)return;
     net.enabled=true;net.statusText='';
-    phase='ready';
-    document.getElementById('setup-panel').hidden=false;
-    document.getElementById('result-overlay').hidden=true;
-    document.getElementById('count-overlay').hidden=true;
-    document.getElementById('start-overlay').hidden=true;
-    resetFighters();renderSetup();
+    showSetupScreen();
     setStatus('オンライン対戦：ルームを作るか、コードで入室するか、ランダムマッチで相手を探してね。');
     updateOnlineUI();
   }else{
@@ -4109,13 +4114,7 @@ function onlineToLobby(){
   net.state='lobby';net.myReady=false;
   sendDc({t:'ready',ready:false});
   sendDc({t:'lobby'});
-  phase='ready';
-  resetFighters();
-  document.getElementById('setup-panel').hidden=false;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  renderSetup();
+  showSetupScreen();
   setStatus('武器を選んで「準備OK」を押してね。相手：<b>'+escapeHtml(net.peerName)+'</b>（'+escapeHtml(cpuDisplayName())+'）。');
   updateOnlineUI();
 }
@@ -4127,22 +4126,14 @@ function startOnlineDuel(){
   net.state='fighting';net.myReady=false;net.peerReady=false;
   divineUnlockEligible=false;
   resetFighters();
-  document.getElementById('setup-panel').hidden=true;
-  document.getElementById('start-overlay').hidden=true;
-  document.getElementById('result-overlay').hidden=true;
-  document.getElementById('count-overlay').hidden=false;
-  document.getElementById('count-sub').textContent=
-    net.myName+'（'+WEAPON_BY_ID[playerWeaponId].name+'） vs '+
-    net.peerName+'（'+WEAPON_BY_ID[cpuWeaponId].name+'）・'+MODES[mode].label;
-  phase='count';countT=3.0;countShown=0;
-  document.getElementById('count-num').textContent='3';
+  beginCountdown(net.myName+'（'+WEAPON_BY_ID[playerWeaponId].name+'） vs '+
+    net.peerName+'（'+WEAPON_BY_ID[cpuWeaponId].name+'）・'+MODES[mode].label);
   setStatus('カウントダウン中…構えて。');
   sendDc({t:'start',mode:mode,hostWeapon:playerWeaponId,guestWeapon:cpuWeaponId,
     hostName:net.myName,guestName:net.peerName});
   net.snapTimer=0;sendSnapshot();
   renderSetup();updateHUD();updateOnlineUI();
-  var hp=document.getElementById('hp-panel');
-  if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+  scrollToHpPanel();
 }
 function fighterSnap(f){
   return {x:Math.round(f.x*10)/10,hp:f.hp,state:f.state,action:f.action,
@@ -4294,8 +4285,7 @@ function handleDcMessage(msg){
       phase='count';countT=3.0;
       setStatus('カウントダウン中…構えて。');
       renderSetup();updateOnlineUI();
-      var hp=document.getElementById('hp-panel');
-      if(hp.scrollIntoView)hp.scrollIntoView({block:'start'});
+      scrollToHpPanel();
     }
   }else if(msg.t==='state'){
     if(net.role==='guest')applySnapshot(msg);
@@ -4763,7 +4753,7 @@ function snapshot(){
 }
 function restoreReady(){
   autoPlayer=false;cpuFrozen=false;muted=false;
-  divineUnlockEligible=false;divineRollLocked=false;divineLockedCpuWeaponId=null;
+  divineUnlockEligible=false;uniqueCpuRollLocked=false;lockedCpuWeaponId=null;
   phase='ready';difficulty=pendingDifficulty;syncDifficultyUI();resetFighters();
   document.getElementById('setup-panel').hidden=false;
   document.getElementById('result-overlay').hidden=true;
@@ -4867,7 +4857,6 @@ window.__duel={
     var hpBefore=cpu.hp,staggerSeen=0,responded=false,responseMode=null;
     var responded2=false,firstResponseKind=null;
     var counterSpec=makeSpec(player,counterKind);
-    var counterActiveAt=.16+counterSpec.windup; // defender recovery + windup
     for(var i=0;i<240;i++){
       var elapsed=i/60;
       if(cpu.state==='stagger')staggerSeen=Math.max(staggerSeen,cpu.hitDur);
@@ -4966,7 +4955,6 @@ window.__duel={
     startAction(player,'parry',{force:true});
     var hpBefore=player.hp,responded=false,started=false;
     var punishSpec=makeSpec(cpu,punishKind);
-    var punishActiveAt=.28+punishSpec.windup; // reaction delay + windup
     for(var i=0;i<300;i++){
       var elapsed=i/60;
       if(!started&&elapsed>=.28){startAction(cpu,punishKind,{force:true});started=true;}
