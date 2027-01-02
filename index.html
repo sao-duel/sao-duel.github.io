@@ -289,8 +289,10 @@
   #btn-sk1{grid-area:sk1} #btn-sk2{grid-area:sk2} #btn-sk3{grid-area:sk3} #btn-sk4{grid-area:sk4}
 
 
-  /* スマホ用UI（両手持ち親指ゾーン）: 左下に移動・ステップ、
-     右下に通常攻撃・パリィを大きく、スキル4つはその上に扇形配置。
+  /* スマホ用UI（両手持ち親指ゾーン）: 左下に移動、その上にパリィ、
+     右下に通常攻撃・ステップを大きく、スキル4つはその上に扇形配置。
+     配置は設定画面（ボタン配置）でドラッグして変更でき、JSが
+     localStorageの保存値（未保存はこのデフォルト）で位置を上書きする。
      HP・実況は上部のまま（実況は固定高さ）で、試合画面を指で隠しにくい。
      PC幅（広幅・非タッチ）の配置は従来どおり。 */
   @media (max-width:759px), (pointer:coarse) and (max-height:520px){
@@ -304,15 +306,15 @@
     .controls .ctl small{ display:none; }
     .controls .ctl b{ font-size:11px; line-height:1.2; }
     /* タップ方式の移動ボタンは通常攻撃・パリィ並みに大きく、間隔も確保 */
-    #btn-left{ left:0; bottom:0; width:76px; height:76px; border-radius:20px; }
-    #btn-right{ left:84px; bottom:0; width:76px; height:76px; border-radius:20px; }
+    #btn-left{ left:0; bottom:0; width:76px; height:76px; border-radius:20px; z-index:4; }
+    #btn-right{ left:84px; bottom:0; width:76px; height:76px; border-radius:20px; z-index:4; }
     #btn-left .arrow,#btn-right .arrow{ font-size:26px; }
     /* スティック方式: 左下の横長スティックで前後移動（倒し具合で速度）。
        タップ方式: 従来の前進／後退ボタン。ステップは両方式とも残す。 */
     .controls.move-stick #btn-left,.controls.move-stick #btn-right{ display:none; }
     .controls.move-tap .stick{ display:none; }
     .controls .stick{
-      display:flex; position:absolute; left:0; bottom:0; width:160px; height:84px;
+      display:flex; position:absolute; left:0; bottom:0; width:160px; height:84px; z-index:3;
       align-items:center; justify-content:space-between; padding:0 14px;
       border:1px solid var(--line); border-radius:999px;
       background:linear-gradient(180deg,rgba(26,35,64,.92),rgba(20,27,49,.92));
@@ -333,14 +335,17 @@
     .controls .stick::after{ content:""; position:absolute; inset:-14px -10px; }
     .controls .stick.active{ border-color:#4d74c4; }
     .controls .stick.active .stick-knob{ background:radial-gradient(circle at 35% 30%,#5b83d6,#2b4a8f 70%); }
-    #btn-step{ left:48px; bottom:92px; width:64px; height:56px; border-radius:999px; }
+    /* デフォルト配置（ver.23でパリィとステップの位置を交換）:
+       パリィは移動の上、ステップは通常攻撃の左。中心位置が旧配置と
+       入れ替わるよう、ボタンサイズに合わせて左下／右下から換算した。 */
+    #btn-step{ right:93px; bottom:1px; width:64px; height:68px; border-radius:999px; z-index:6; }
     #btn-step b{ font-size:12px; }
-    #btn-normal{ right:0; bottom:0; width:82px; height:82px; border-radius:50%; }
+    #btn-normal{ right:0; bottom:0; width:82px; height:82px; border-radius:50%; z-index:4; }
     #btn-normal b{ font-size:15px; }
-    #btn-parry{ right:90px; bottom:0; width:70px; height:70px; border-radius:50%; }
+    #btn-parry{ left:45px; bottom:91px; width:70px; height:70px; border-radius:50%; z-index:5; }
     #btn-parry b{ font-size:14px; }
     #btn-sk1,#btn-sk2,#btn-sk3,#btn-sk4{
-      width:62px; height:62px; border-radius:50%;
+      width:62px; height:68px; border-radius:50%; z-index:6;
     }
     #btn-sk1{ right:156px; bottom:74px; }
     #btn-sk2{ right:106px; bottom:118px; }
@@ -351,7 +356,6 @@
     #btn-left{ width:66px; height:70px; }
     #btn-right{ left:74px; width:66px; height:70px; }
     .controls .stick{ width:140px; height:76px; }
-    #btn-step{ left:38px; bottom:84px; }
   }
   /* 横持ちスマホ: HP・実況を上部に詰め、試合画面を高さに収めて
      操作ボタンは画面下の両隅に重ねる（設定・決着画面では隠す）。 */
@@ -481,6 +485,45 @@
     font-weight:900; min-height:48px; color:#081020;
     background:linear-gradient(180deg,#8ff3ff,var(--cyan));
   }
+  /* スマホのボタン配置設定: 実物と同じ大きさ・高さ200pxのプレビュー内で
+     各ボタンをドラッグして自由配置する（戦闘中は配置固定）。 */
+  .padconfig-sheet{ max-width:560px; padding-left:14px; padding-right:14px; }
+  .padconfig-preview{
+    position:relative; height:200px; margin:0 0 12px; overflow:hidden;
+    border:1px solid var(--line); border-radius:16px;
+    background:
+      linear-gradient(rgba(56,225,255,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(56,225,255,.05) 1px,transparent 1px),
+      rgba(8,12,28,.55);
+    background-size:40px 40px,40px 40px,auto;
+  }
+  .pad-item{
+    position:absolute; padding:4px; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(26,35,64,.95),rgba(20,27,49,.95));
+    font-weight:800; font-size:11px; line-height:1.2; color:var(--text);
+    user-select:none; -webkit-user-select:none; touch-action:none; cursor:grab;
+  }
+  .pad-item small{ font-size:9px; color:var(--muted); font-weight:700; }
+  .pad-item.dragging{
+    cursor:grabbing; z-index:30; border-color:var(--cyan);
+    box-shadow:0 10px 26px rgba(0,0,0,.55),0 0 0 1px var(--cyan);
+  }
+  .pad-item-move{ width:160px; height:84px; border-radius:999px; z-index:3; font-size:13px; }
+  .pad-item-normal{ width:82px; height:82px; border-radius:50%; z-index:4; font-size:15px; }
+  .pad-item-parry{ width:70px; height:70px; border-radius:50%; z-index:5; font-size:14px; }
+  .pad-item-step{ width:64px; height:68px; border-radius:999px; z-index:6; font-size:12px; }
+  .pad-item-sk1,.pad-item-sk2,.pad-item-sk3,.pad-item-sk4{
+    width:62px; height:68px; border-radius:50%; z-index:6;
+  }
+  .pad-item-sk1{ border-color:#1f6f86; color:var(--cyan); }
+  .pad-item-sk2{ border-color:#5b3a8a; color:#c99aff; }
+  .pad-item-sk3{ border-color:#8a5a1f; color:var(--amber); }
+  .pad-item-sk4{ border-color:#8a2f42; color:#ff8fa3; }
+  @media (max-width:380px){
+    .pad-item-move{ width:140px; height:76px; }
+  }
   /* ホーム画面追加の案内ポップアップ（スマホのブラウザ表示・選択画面のみ） */
   .home-guide-backdrop{
     position:fixed; inset:0; z-index:60; background:rgba(4,7,18,.66);
@@ -589,6 +632,11 @@
       <span class="seg-label" id="keyconfig-label">キー配置（PC）</span>
       <button type="button" class="keyconfig-open-btn" id="keyconfig-open" aria-haspopup="dialog">キーを変更する</button>
       <span class="online-note">移動・攻撃・パリィ・ステップ・スキル・開始・リトライのキーを変更できる。設定はこの端末に保存される。</span>
+    </div>
+    <div class="setup-row">
+      <span class="seg-label" id="padconfig-label">ボタン配置（スマホ）</span>
+      <button type="button" class="keyconfig-open-btn" id="padconfig-open" aria-haspopup="dialog">配置を変更する</button>
+      <span class="online-note">移動・通常攻撃・パリィ・ステップ・スキル4つをドラッグで自由に配置できる。設定はこの端末に保存される。</span>
     </div>
     <div class="online-panel" id="online-panel" hidden>
       <div class="online-row">
@@ -704,7 +752,7 @@
     <ul>
       <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常15武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常15武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
       <li id="howto-weapons"><b>武器は15種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）／クロー（短間合い・高速、連撃多め）／投剣（遠距離から投げる飛び道具。パリィで弾かれ、近距離では威力が落ちる）／鞭（長間合い・中火力、硬直大きめ）。CPUの武器は試合ごとにランダム。</li>
-      <li><b>移動</b> <span class="key" data-key-label="left">A</span><span class="key" data-key-label="right">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key" data-key-label="normal">J</span>、<b>パリィ</b> <span class="key" data-key-label="parry">L</span>、<b>ステップ</b> <span class="key" data-key-label="step">K</span>。キーは選択画面の「キー配置」で変更できる（矢印キーと数字キー1〜4は、他の操作に割り当てない限り予備として使える）。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。</li>
+      <li><b>移動</b> <span class="key" data-key-label="left">A</span><span class="key" data-key-label="right">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key" data-key-label="normal">J</span>、<b>パリィ</b> <span class="key" data-key-label="parry">L</span>、<b>ステップ</b> <span class="key" data-key-label="step">K</span>。キーは選択画面の「キー配置」で変更できる（矢印キーと数字キー1〜4は、他の操作に割り当てない限り予備として使える）。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。スマホのボタン配置は選択画面の「ボタン配置」からドラッグで自由に変えられ、移動・通常攻撃・パリィ・ステップ・スキル4つを好きな位置に置ける（デフォルトはパリィが移動の上、ステップが通常攻撃の左）。</li>
       <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key" data-key-label="sk0">U</span>／連撃 <span class="key" data-key-label="sk1">I</span>／突進 <span class="key" data-key-label="sk2">O</span>／重撃 <span class="key" data-key-label="sk3">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
       <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。半減・全損決着ではパリィ成功時に踏み込んで間合いを詰めるので、最大間合いで受けても<b>通常攻撃か単発スキル1回分は届く</b>。連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できるので確定しない。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（通常武器では受け付けは両手剣、よろけは両手斧・両手剣が最大級）。</li>
       <li><b>ステップ</b>：押している移動方向へ短く跳ぶ（何も押していなければ後ろへ）。跳んでいる間は短い無敵があり、距離と再使用までの待ち時間は武器で変わる。</li>
@@ -720,11 +768,11 @@
   <footer>
     非公式ファン試作です。公式素材・公式絵・公式音楽・公式ボイス・公式キャラクターは使用していません。<br>
     本作はAI（Muse）を活用して制作したゲームです。<br>
-    アクセス解析（GoatCounter・Cookieなし）を使用しています。「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。 音は自作の合成SEのみ。試合数などの記録・移動操作とキー配置の設定・ホーム画面案内の表示状態だけがこの端末に保存されます。<br>
+    アクセス解析（GoatCounter・Cookieなし）を使用しています。「ソードアート・オンライン」および作中の名称・設定に関する権利は、各権利者に帰属します。本作は原作・公式とは一切関係ありません。権利者様からの修正・削除のご依頼は <a href="https://github.com/sao-duel/sao-duel.github.io/issues" target="_blank" rel="noopener">GitHub Issues</a> までお願いいたします。確認次第、速やかに対応いたします。 音は自作の合成SEのみ。試合数などの記録・移動操作とキー配置とボタン配置の設定・ホーム画面案内の表示状態だけがこの端末に保存されます。<br>
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.22</span>
+    <span id="version-label">ver.23</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -744,6 +792,18 @@
     <div class="keyconfig-foot">
       <button type="button" class="keyconfig-reset" id="keyconfig-reset">デフォルトに戻す</button>
       <button type="button" class="keyconfig-close" id="keyconfig-close">閉じる</button>
+    </div>
+  </section>
+</div>
+<div class="keyconfig-backdrop padconfig-backdrop" id="padconfig-backdrop" hidden>
+  <section class="keyconfig-sheet padconfig-sheet" role="dialog" aria-modal="true" aria-labelledby="padconfig-title">
+    <h2 id="padconfig-title">ボタン配置（スマホ）</h2>
+    <p class="keyconfig-lead">ボタンをドラッグして好きな位置に置いてね。枠の外には出ず、中心が他のボタンに隠れる置き方をしたときは少しだけずらして置く。キーボードではボタンにフォーカスして矢印キー（Shiftで大きく）でも動かせる。変更は自動で保存され、戦闘中は配置が固定される。</p>
+    <div class="padconfig-preview" id="padconfig-preview" aria-label="ボタン配置のプレビュー（ドラッグで移動）"></div>
+    <p class="keyconfig-msg" id="padconfig-msg" aria-live="polite"></p>
+    <div class="keyconfig-foot">
+      <button type="button" class="keyconfig-reset" id="padconfig-reset">デフォルトに戻す</button>
+      <button type="button" class="keyconfig-close" id="padconfig-close">閉じる</button>
     </div>
   </section>
 </div>
@@ -790,8 +850,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.22';
+var VERSION='ver.23';
 var CHANGELOG=[
+  {version:'ver.23',text:'スマホのボタン配置設定を追加（ドラッグで自由配置、パリィとステップの初期位置を交換）'},
   {version:'ver.22',text:'バランス調整'},
   {version:'ver.21',text:'バランス調整（槍・短剣を強化）、キー配置設定を追加（ステップとパリィのデフォルトキーを交換）'},
   {version:'ver.20',text:'解放条件を調整'},
@@ -831,16 +892,18 @@ function closeAllModals(){
   var b1=document.getElementById('changelog-backdrop');
   var b2=document.getElementById('home-guide-backdrop');
   var b3=document.getElementById('keyconfig-backdrop');
+  var b4=document.getElementById('padconfig-backdrop');
   if(b1)b1.hidden=true;
   if(b2)b2.hidden=true;
   if(b3)b3.hidden=true;
+  if(b4)b4.hidden=true;
   openModals={};setModalOpen('__none__',false);
 }
 /* inert未対応環境でもTabで背景へ抜けないようフォーカスを閉じ込める */
 document.addEventListener('keydown',function(e){
   if(!modalOpen||e.key!=='Tab')return;
   var sheets=document.querySelectorAll(
-    '.changelog-backdrop:not([hidden]),.home-guide-backdrop:not([hidden]),.keyconfig-backdrop:not([hidden])');
+    '.changelog-backdrop:not([hidden]),.home-guide-backdrop:not([hidden]),.keyconfig-backdrop:not([hidden]),.padconfig-backdrop:not([hidden])');
   if(!sheets.length)return;
   var focusables=sheets[sheets.length-1].querySelectorAll(
     'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])');
@@ -1173,6 +1236,305 @@ function setKeyConfigMsg(text){
     var b=document.querySelector('[data-keybind-action="'+action+'"]');
     if(b)b.focus();
   },true);
+})();
+
+/* スマホのボタン配置設定: 選択画面の設定画面でのみドラッグで変更でき、
+   戦闘中は固定（実ボタン自体はドラッグできない）。解放・記録・キー配置とは
+   別のキーで localStorage に保存し、保存済みが優先、未保存はデフォルト
+   （ver.23でパリィとステップの位置を交換した配置）。
+   位置は「左右どちらの端から何pxか＋下から何pxか」で持つ。縦持ちで
+   右下に置いたボタンは横持ちでも右下に残り、親指ゾーンが崩れない。
+   ボタン同士が重なっても、各ボタンの中心（移動は左右の中心）が他の
+   ボタンに隠れない位置へ最小限ずらして置くので、どれも押せる。 */
+var PAD_LAYOUT_KEY='sao-duel-pad-layout-v1';
+var PAD_AREA_H=200; // .controls の高さ（スマホ表示）とプレビューの高さ
+var PAD_ITEMS=[
+  {id:'move',label:'移動',html:'◀　移動　▶',points:[[.25,.5],[.75,.5]]},
+  {id:'normal',label:'通常攻撃',el:'btn-normal',html:'通常攻撃'},
+  {id:'parry',label:'パリィ',el:'btn-parry',html:'パリィ'},
+  {id:'step',label:'ステップ',el:'btn-step',html:'ステップ'},
+  {id:'sk1',label:'スキル1（単発）',el:'btn-sk1',html:'スキル1<small>単発</small>'},
+  {id:'sk2',label:'スキル2（連撃）',el:'btn-sk2',html:'スキル2<small>連撃</small>'},
+  {id:'sk3',label:'スキル3（突進）',el:'btn-sk3',html:'スキル3<small>突進</small>'},
+  {id:'sk4',label:'スキル4（重撃）',el:'btn-sk4',html:'スキル4<small>重撃</small>'}
+];
+var PAD_ITEM_MAP={};
+PAD_ITEMS.forEach(function(it){PAD_ITEM_MAP[it.id]=it;});
+/* デフォルト: パリィ=移動の上（旧ステップ位置の中心）、
+   ステップ=通常攻撃の左（旧パリィ位置の中心）。他は従来どおり。 */
+var DEFAULT_PAD_LAYOUT={
+  move:{side:'left',offset:0,bottom:0},
+  normal:{side:'right',offset:0,bottom:0},
+  parry:{side:'left',offset:45,bottom:91},
+  step:{side:'right',offset:93,bottom:1},
+  sk1:{side:'right',offset:156,bottom:74},
+  sk2:{side:'right',offset:106,bottom:118},
+  sk3:{side:'right',offset:48,bottom:134},
+  sk4:{side:'right',offset:0,bottom:106}
+};
+function padItemSize(id){
+  var small=window.innerWidth<=380;
+  if(id==='move')return small?{w:140,h:76}:{w:160,h:84};
+  if(id==='normal')return{w:82,h:82};
+  if(id==='parry')return{w:70,h:70};
+  if(id==='step')return{w:64,h:68};
+  return{w:62,h:68};
+}
+function clonePadLayout(src){
+  var out={};
+  PAD_ITEMS.forEach(function(it){
+    var e=src[it.id];
+    out[it.id]={side:e.side,offset:e.offset,bottom:e.bottom};
+  });
+  return out;
+}
+function loadPadLayout(){
+  var saved=null;
+  try{
+    var raw=window.localStorage.getItem(PAD_LAYOUT_KEY);
+    if(raw)saved=JSON.parse(raw);
+  }catch(e){saved=null;}
+  var layout=clonePadLayout(DEFAULT_PAD_LAYOUT);
+  if(saved&&typeof saved==='object'){
+    PAD_ITEMS.forEach(function(it){
+      var e=saved[it.id];
+      if(e&&(e.side==='left'||e.side==='right')&&
+         isFinite(e.offset)&&isFinite(e.bottom)){
+        layout[it.id]={
+          side:e.side,
+          offset:Math.max(0,Math.min(800,Math.round(e.offset))),
+          bottom:Math.max(0,Math.min(PAD_AREA_H,Math.round(e.bottom)))
+        };
+      }
+    });
+  }
+  return layout;
+}
+var padLayout=loadPadLayout();
+function savePadLayout(){
+  try{window.localStorage.setItem(PAD_LAYOUT_KEY,JSON.stringify(padLayout));}catch(e){}
+}
+function clampPadRect(rect,containerW){
+  return{
+    x:Math.max(0,Math.min(Math.max(0,containerW-rect.w),rect.x)),
+    bottom:Math.max(0,Math.min(PAD_AREA_H-rect.h,rect.bottom)),
+    w:rect.w,h:rect.h
+  };
+}
+function padRectFor(id,containerW){
+  var size=padItemSize(id),e=padLayout[id];
+  var x=(e.side==='left')?e.offset:containerW-e.offset-size.w;
+  return clampPadRect({x:x,bottom:e.bottom,w:size.w,h:size.h},containerW);
+}
+function padPoints(id,rect){
+  var fracs=PAD_ITEM_MAP[id].points||[[.5,.5]];
+  return fracs.map(function(f){
+    return[rect.x+f[0]*rect.w,rect.bottom+f[1]*rect.h];
+  });
+}
+function padPointInRect(px,py,rect){
+  return px>rect.x&&px<rect.x+rect.w&&py>rect.bottom&&py<rect.bottom+rect.h;
+}
+/* 中心（移動は左右の中心）が他のボタンに隠れる／他の中心を隠す配置か */
+function padRectConflicts(id,rect,placed){
+  var myPoints=padPoints(id,rect);
+  for(var otherId in placed){
+    if(otherId===id)continue;
+    var other=placed[otherId];
+    var i,p;
+    for(i=0;i<myPoints.length;i++){
+      p=myPoints[i];
+      if(padPointInRect(p[0],p[1],other))return true;
+    }
+    var otherPoints=padPoints(otherId,other);
+    for(i=0;i<otherPoints.length;i++){
+      p=otherPoints[i];
+      if(padPointInRect(p[0],p[1],rect))return true;
+    }
+  }
+  return false;
+}
+/* 重なっても操作不能にならないよう、中心が隠れない最寄りの位置へずらす */
+function resolvePadRect(id,rect,placed,containerW){
+  if(!padRectConflicts(id,rect,placed))return rect;
+  for(var r=4;r<=200;r+=4){
+    for(var a=0;a<24;a++){
+      var ang=a*Math.PI/12;
+      var cand=clampPadRect({
+        x:rect.x+Math.round(Math.cos(ang)*r),
+        bottom:rect.bottom+Math.round(Math.sin(ang)*r),
+        w:rect.w,h:rect.h
+      },containerW);
+      if(cand.x===rect.x&&cand.bottom===rect.bottom)continue;
+      if(!padRectConflicts(id,cand,placed))return cand;
+    }
+  }
+  return rect;
+}
+/* 優先順（移動→通常→パリィ→ステップ→スキル）に置き、後続をずらす */
+function layoutPadRects(containerW){
+  var placed={};
+  PAD_ITEMS.forEach(function(it){
+    placed[it.id]=resolvePadRect(it.id,padRectFor(it.id,containerW),placed,containerW);
+  });
+  return placed;
+}
+function setPadElPos(el,rect){
+  if(!el)return;
+  el.style.left=Math.round(rect.x)+'px';
+  el.style.right='auto';
+  el.style.top='auto';
+  el.style.bottom=Math.round(rect.bottom)+'px';
+}
+/* 実ボタンへ反映。PC幅ではグリッド配置（position:static）なので
+   left/bottom は効かず、PC表示・キーボード操作は変わらない。 */
+function applyPadLayout(){
+  var controls=document.getElementById('controls');
+  if(!controls)return;
+  var containerW=controls.clientWidth||window.innerWidth;
+  var rects=layoutPadRects(containerW);
+  PAD_ITEMS.forEach(function(it){
+    var rect=rects[it.id];
+    if(it.id==='move'){
+      setPadElPos(document.getElementById('move-stick'),rect);
+      var tapGap=(window.innerWidth<=380)?74:84; // 左ボタン幅+間隔8px
+      setPadElPos(document.getElementById('btn-left'),rect);
+      setPadElPos(document.getElementById('btn-right'),
+        {x:rect.x+tapGap,bottom:rect.bottom,w:rect.w,h:rect.h});
+    }else{
+      setPadElPos(document.getElementById(it.el),rect);
+    }
+  });
+}
+applyPadLayout();
+(function(){
+  var backdrop=document.getElementById('padconfig-backdrop');
+  var openBtn=document.getElementById('padconfig-open');
+  var closeBtn=document.getElementById('padconfig-close');
+  var resetBtn=document.getElementById('padconfig-reset');
+  var preview=document.getElementById('padconfig-preview');
+  var msg=document.getElementById('padconfig-msg');
+  if(!backdrop||!openBtn||!preview)return;
+  var itemEls={},previewRects={},drag=null;
+  function setMsg(text){if(msg)msg.textContent=text||'';}
+  function renderPreview(){
+    var containerW=preview.clientWidth||window.innerWidth;
+    previewRects=layoutPadRects(containerW);
+    PAD_ITEMS.forEach(function(it){
+      setPadElPos(itemEls[it.id],previewRects[it.id]);
+    });
+  }
+  function commitRect(id,rect){
+    var containerW=preview.clientWidth||window.innerWidth;
+    var placed={};
+    PAD_ITEMS.forEach(function(it){
+      if(it.id!==id&&previewRects[it.id])placed[it.id]=previewRects[it.id];
+    });
+    var resolved=resolvePadRect(id,clampPadRect(rect,containerW),placed,containerW);
+    var centerX=resolved.x+resolved.w/2;
+    if(centerX<containerW/2){
+      padLayout[id]={side:'left',offset:Math.round(resolved.x),
+        bottom:Math.round(resolved.bottom)};
+    }else{
+      padLayout[id]={side:'right',
+        offset:Math.round(containerW-resolved.x-resolved.w),
+        bottom:Math.round(resolved.bottom)};
+    }
+    savePadLayout();
+    applyPadLayout();
+    renderPreview();
+    setMsg('「'+PAD_ITEM_MAP[id].label+'」を移動したよ。設定は保存済み。');
+  }
+  PAD_ITEMS.forEach(function(it){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='pad-item pad-item-'+it.id;
+    btn.setAttribute('data-pad-id',it.id);
+    btn.setAttribute('aria-label',it.label+'の配置（ドラッグ、または矢印キーで移動）');
+    btn.innerHTML=it.html;
+    preview.appendChild(btn);
+    itemEls[it.id]=btn;
+    btn.addEventListener('pointerdown',function(e){
+      if(backdrop.hidden)return;
+      e.preventDefault();
+      try{btn.focus({preventScroll:true});}catch(err){btn.focus();}
+      var rect=previewRects[it.id];
+      if(!rect)return;
+      drag={id:it.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+        orig:{x:rect.x,bottom:rect.bottom,w:rect.w,h:rect.h},
+        cur:{x:rect.x,bottom:rect.bottom,w:rect.w,h:rect.h},moved:false};
+      btn.classList.add('dragging');
+      try{btn.setPointerCapture(e.pointerId);}catch(err){}
+    });
+    btn.addEventListener('pointermove',function(e){
+      if(!drag||drag.id!==it.id||e.pointerId!==drag.pointerId)return;
+      e.preventDefault();
+      var dx=e.clientX-drag.startX;
+      var dyBottom=-(e.clientY-drag.startY);
+      if(Math.abs(dx)>3||Math.abs(dyBottom)>3)drag.moved=true;
+      var containerW=preview.clientWidth||window.innerWidth;
+      drag.cur=clampPadRect({
+        x:drag.orig.x+dx,bottom:drag.orig.bottom+dyBottom,
+        w:drag.orig.w,h:drag.orig.h
+      },containerW);
+      setPadElPos(btn,drag.cur);
+    });
+    function endDrag(e){
+      if(!drag||drag.id!==it.id||e.pointerId!==drag.pointerId)return;
+      var finished=drag;drag=null;
+      btn.classList.remove('dragging');
+      if(finished.moved)commitRect(it.id,finished.cur);
+      else renderPreview();
+    }
+    btn.addEventListener('pointerup',endDrag);
+    btn.addEventListener('pointercancel',endDrag);
+    btn.addEventListener('lostpointercapture',endDrag);
+    btn.addEventListener('contextmenu',function(e){e.preventDefault();});
+    btn.addEventListener('keydown',function(e){
+      var step=e.shiftKey?16:4,dx=0,dy=0;
+      if(e.key==='ArrowLeft')dx=-step;
+      else if(e.key==='ArrowRight')dx=step;
+      else if(e.key==='ArrowUp')dy=step;
+      else if(e.key==='ArrowDown')dy=-step;
+      else return;
+      e.preventDefault();
+      var rect=previewRects[it.id];
+      if(!rect)return;
+      commitRect(it.id,{x:rect.x+dx,bottom:rect.bottom+dy,w:rect.w,h:rect.h});
+      try{btn.focus({preventScroll:true});}catch(err){}
+    });
+  });
+  function openSheet(){
+    if(typeof net!=='undefined'&&net&&net.enabled&&net.state!=='idle'){
+      setStatus('オンライン対戦中はボタン配置を変更できないよ。退出してから設定してね。');
+      return;
+    }
+    setMsg('');
+    backdrop.hidden=false;setModalOpen('padconfig',true);clearInputs();
+    renderPreview();
+    try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
+  }
+  function closeSheet(){
+    drag=null;
+    backdrop.hidden=true;setModalOpen('padconfig',false);openBtn.focus();
+  }
+  openBtn.addEventListener('click',openSheet);
+  closeBtn.addEventListener('click',closeSheet);
+  backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeSheet();});
+  resetBtn.addEventListener('click',function(){
+    padLayout=clonePadLayout(DEFAULT_PAD_LAYOUT);
+    savePadLayout();
+    applyPadLayout();
+    renderPreview();
+    setMsg('デフォルトの配置に戻したよ（パリィは移動の上、ステップは通常攻撃の左）。');
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.code==='Escape'&&!backdrop.hidden)closeSheet();
+  });
+  window.addEventListener('resize',function(){
+    applyPadLayout();
+    if(!backdrop.hidden&&!drag)renderPreview();
+  });
 })();
 
 
@@ -5275,6 +5637,8 @@ function snapshot(){
       owner:t.owner?(t.owner.isPlayer?'player':'cpu'):null};}),
     playerWeapon:playerWeaponId,cpuWeapon:cpuWeaponId,
     keybinds:Object.assign({},keybinds),
+    padLayout:JSON.parse(JSON.stringify(padLayout)),
+    moveInputMode:moveInputMode,
     net:{enabled:net.enabled,role:net.role,state:net.state,ping:net.ping,
       pcState:net.pc?net.pc.connectionState:null,
       iceState:net.pc?net.pc.iceConnectionState:null,
