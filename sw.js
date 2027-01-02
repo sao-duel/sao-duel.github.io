@@ -1,5 +1,5 @@
 // SAOのデュエル（非公式ファン試作） Service Worker
-const CACHE_NAME = "sao-duel-pwa-v18";
+const CACHE_NAME = "sao-duel-pwa-v19";
 const CORE_ASSETS = [
   "./",
   "./index.html",

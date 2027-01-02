@@ -435,6 +435,13 @@
     width:100%; border:1px solid var(--line); border-radius:12px;
     background:#101830; padding:11px; font-weight:800; min-height:48px;
   }
+  /* 設定シート（移動操作・キー配置・ボタン配置をまとめたもの。
+     トップバーの「設定」から開き、キー配置／ボタン配置のシートは
+     この上に重なる） */
+  .settings-sheet .setup-row{ margin-top:16px; }
+  .settings-sheet .setup-row:first-of-type{ margin-top:6px; }
+  .settings-sheet .online-note{ flex:1 1 100%; }
+  .settings-sheet .keyconfig-foot{ margin-top:18px; }
   /* キー配置設定（PC向け。スマホでも崩れないよう行は折り返す） */
   .keyconfig-open-btn{
     border:1px solid var(--line); border-radius:10px; background:#101830;
@@ -589,18 +596,13 @@
   <div class="topbar">
     <span class="badge">非公式ファン試作</span>
     <div class="top-controls">
-      <span class="seg-label" id="diff-label">CPUの強さ</span>
-      <div class="seg" role="group" aria-labelledby="diff-label" id="diff-seg">
-        <button type="button" data-diff="weak" aria-pressed="false">弱い</button>
-        <button type="button" data-diff="normal" aria-pressed="true">普通</button>
-        <button type="button" data-diff="strong" aria-pressed="false">強い</button>
-      </div>
+      <button type="button" class="icon-btn" id="settings-open" aria-haspopup="dialog">設定</button>
       <button type="button" class="icon-btn" id="mute-btn" aria-pressed="false">音：オン</button>
       <button type="button" class="icon-btn" id="restart-btn">最初から</button>
     </div>
   </div>
 
-  <section class="setup" id="setup-panel" aria-label="武器と決着モードの選択">
+  <section class="setup" id="setup-panel" aria-label="武器・決着モード・CPUの強さの選択">
     <div class="setup-row" style="margin-top:0;margin-bottom:12px">
       <span class="seg-label" id="opponent-label">対戦相手</span>
       <div class="seg" role="group" aria-labelledby="opponent-label">
@@ -621,22 +623,12 @@
       <span class="cpu-weapon" id="cpu-weapon-label"></span>
     </div>
     <div class="setup-row">
-      <span class="seg-label" id="move-input-label">移動操作（スマホ）</span>
-      <div class="seg" role="group" aria-labelledby="move-input-label">
-        <button type="button" data-move-input="stick" aria-pressed="true">スティック</button>
-        <button type="button" data-move-input="tap" aria-pressed="false">タップ</button>
+      <span class="seg-label" id="diff-label">CPUの強さ</span>
+      <div class="seg" role="group" aria-labelledby="diff-label" id="diff-seg">
+        <button type="button" data-diff="weak" aria-pressed="false">弱い</button>
+        <button type="button" data-diff="normal" aria-pressed="true">普通</button>
+        <button type="button" data-diff="strong" aria-pressed="false">強い</button>
       </div>
-      <span class="online-note">スティックは左下を左右に倒して移動（倒し具合で速度が変わる）。タップは従来の前進／後退ボタン。設定はこの端末に保存される。</span>
-    </div>
-    <div class="setup-row">
-      <span class="seg-label" id="keyconfig-label">キー配置（PC）</span>
-      <button type="button" class="keyconfig-open-btn" id="keyconfig-open" aria-haspopup="dialog">キーを変更する</button>
-      <span class="online-note">移動・攻撃・パリィ・ステップ・スキル・開始・リトライのキーを変更できる。設定はこの端末に保存される。</span>
-    </div>
-    <div class="setup-row">
-      <span class="seg-label" id="padconfig-label">ボタン配置（スマホ）</span>
-      <button type="button" class="keyconfig-open-btn" id="padconfig-open" aria-haspopup="dialog">配置を変更する</button>
-      <span class="online-note">移動・通常攻撃・パリィ・ステップ・スキル4つをドラッグで自由に配置できる。設定はこの端末に保存される。</span>
     </div>
     <div class="online-panel" id="online-panel" hidden>
       <div class="online-row">
@@ -719,7 +711,7 @@
       <div class="sub" id="result-sub"></div>
       <div class="row">
         <button type="button" class="start-btn" id="rematch-btn">再戦する（R）</button>
-        <button type="button" class="ghost-btn" id="result-next-random-btn">次のランダムバトル</button>
+        <button type="button" class="ghost-btn" id="result-next-random-btn">次のランダムバトル（N）</button>
         <button type="button" class="ghost-btn" id="result-setup-btn">設定を変える</button>
         <button type="button" class="ghost-btn" id="result-leave-btn" hidden>退出する</button>
       </div>
@@ -752,7 +744,7 @@
     <ul>
       <li><b>決着モード</b>は開始前に3つから選べる。<b>初撃決着</b>（原作ルール）＝<b>一度の攻撃で最大HPの10%以上</b>のダメージを与えた側、または<b>相手HPを半分（白線）以下</b>にした側の勝ち（早い方）。ソードスキルはそのスキル1回の合計ダメージで判定する。10%未満の通常攻撃や軽いヒットでは決着せず、HPだけが減る。パリィ成功やステップ回避では決まらない。同時に両者が条件を満たしたら引き分け。重撃と連撃（反撃専用の技を除く）のクリーンヒットは通常15武器では全て10%以上に届くが、予備動作が長いぶん避けられやすい。単発・突進は通常15武器では10%に届かず、削りと割り込み用（武器詳細に初撃モード時の威力%が表示される）。<b>半減決着</b>＝HPが半分以下になった側の負け。同時なら引き分け。<b>全損決着</b>＝HPが0になった側の負け。同時に0なら引き分け。</li>
       <li id="howto-weapons"><b>武器は15種</b>：片手直剣（万能）／細剣（長リーチ・高速突き・低威力、パリィ弱め）／曲刀（速い斬撃）／短剣（短リーチ・最速・ステップ長め）／片手棍（パリィ受け付け広め・吹き飛ばし大）／カタナ（予備動作と硬直が長め・高威力）／両手剣（長リーチ・低速・大硬直、パリィ強め、移動遅め）／両手斧（高威力・吹き飛ばし大、空振り硬直最大級）／槍（長リーチの突き。近すぎると威力が落ちる、パリィ弱め）／体術（最短間合い・最速・ステップ長め）／片手斧（中間合い・回転斬りで高火力、硬直大きめ）／両手槍（最長間合いの突き。近すぎると槍より大きく威力が落ちる）／クロー（短間合い・高速、連撃多め）／投剣（遠距離から投げる飛び道具。パリィで弾かれ、近距離では威力が落ちる）／鞭（長間合い・中火力、硬直大きめ）。CPUの武器は試合ごとにランダム。</li>
-      <li><b>移動</b> <span class="key" data-key-label="left">A</span><span class="key" data-key-label="right">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key" data-key-label="normal">J</span>、<b>パリィ</b> <span class="key" data-key-label="parry">L</span>、<b>ステップ</b> <span class="key" data-key-label="step">K</span>。キーは選択画面の「キー配置」で変更できる（矢印キーと数字キー1〜4は、他の操作に割り当てない限り予備として使える）。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。選択画面の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。スマホのボタン配置は選択画面の「ボタン配置」からドラッグで自由に変えられ、移動・通常攻撃・パリィ・ステップ・スキル4つを好きな位置に置ける（デフォルトはパリィが移動の上、ステップが通常攻撃の左）。</li>
+      <li><b>移動</b> <span class="key" data-key-label="left">A</span><span class="key" data-key-label="right">D</span> / <span class="key">←</span><span class="key">→</span>、<b>通常攻撃</b> <span class="key" data-key-label="normal">J</span>、<b>パリィ</b> <span class="key" data-key-label="parry">L</span>、<b>ステップ</b> <span class="key" data-key-label="step">K</span>。キーは画面上の「設定」から開く「キー配置」で変更できる（矢印キーと数字キー1〜4は、他の操作に割り当てない限り予備として使える）。スマホは下のボタンで操作でき、移動は左下の<b>スティック</b>（左右に倒す量で速度が変わる、離すと停止）がデフォルト。「設定」の「移動操作」で従来の<b>タップ</b>（前進／後退ボタン）にも切り替えられ、設定は保存される。ステップボタンはどちらの方式でも使える。スマホのボタン配置は「設定」の「ボタン配置」からドラッグで自由に変えられ、移動・通常攻撃・パリィ・ステップ・スキル4つを好きな位置に置ける（デフォルトはパリィが移動の上、ステップが通常攻撃の左）。</li>
       <li><b>ソードスキルは武器ごとに4種</b>（単発 <span class="key" data-key-label="sk0">U</span>／連撃 <span class="key" data-key-label="sk1">I</span>／突進 <span class="key" data-key-label="sk2">O</span>／重撃 <span class="key" data-key-label="sk3">P</span>、数字キー <span class="key">1</span>〜<span class="key">4</span> でも可）。発動前に武器が光る予備動作があり、その後システムアシストで踏み込んで攻撃する。連撃は当たると踏み込みながら間合いを保つが、長い連撃は途中で一瞬動ける隙があり、ステップやパリィで抜けられる。<b>外すと大きな硬直</b>が残って反撃を受けやすい。当てても短い硬直はある。</li>
       <li><b>パリィ</b>：相手の攻撃が当たる瞬間に合わせるとダメージ無効＋相手がよろける。半減・全損決着ではパリィ成功時に踏み込んで間合いを詰めるので、最大間合いで受けても<b>通常攻撃か単発スキル1回分は届く</b>。連撃・突進・重撃は予備動作が長いぶん、解けた相手がステップやパリィで対応できるので確定しない。初撃決着では相手を押し戻して間合いがリセットされるので、パリィから確定ヒットにはならないうえ、確定反撃（通常攻撃・単発スキル）のダメージには上限があり10%に届かないため、パリィ成功から即決着することはない。空振りパリィへの反撃も、重撃は予備動作が長いぶんステップやパリィで対応できる。空振りすると短い硬直が残り、パリィには再使用待ちがあるので連打で待ち続けることはできない。受け付け時間とよろけの大きさは武器で変わる（通常武器では受け付けは両手剣、よろけは両手斧・両手剣が最大級）。</li>
       <li><b>ステップ</b>：押している移動方向へ短く跳ぶ（何も押していなければ後ろへ）。跳んでいる間は短い無敵があり、距離と再使用までの待ち時間は武器で変わる。</li>
@@ -761,6 +753,7 @@
       <li><b>開始</b> <span class="key" data-key-label="start">Enter</span>：武器・決着モードの選択画面で押すとデュエルが始まる。</li>
       <li><b>オンライン対戦</b>：対戦相手で「オンライン対戦」を選ぶと、<b>ルームコード</b>（6文字を相手に伝えて入室してもらう）か<b>ランダムマッチ</b>（待機中の相手と自動で組む）で対戦できる。武器は各自選択、決着モードはホストが決め、両者が準備OKで開始。再戦は両者の同意で同条件（武器は「設定を変える」で変更可）。決着後の「次のランダムバトル」で相手との接続を切ってランダムマッチ待機に入り直せる（CPU戦の決着後では、CPUの武器を引き直して次の試合が始まる）。ランダムマッチ待機中は「待機中にCPUと戦う」で難易度普通のCPU戦をしながら待てて、相手が見つかるとCPU戦を中断してオンライン対戦の準備画面へ移る（待機中CPU戦の勝敗・解放条件・試合数カウントは無効）。回線環境によっては接続できないことがある。オンラインでは難易度・解放条件・試合数カウントは無効。</li>
       <li><b>リトライ</b> <span class="key" data-key-label="retry">R</span>：試合中でも決着後でも、同じ武器・決着モード・難易度のまま最初から再戦できる。長押しでは連続して再開しない。</li>
+      <li><b>次のランダムバトル</b> <span class="key" data-key-label="nextRandom">N</span>：決着画面で押すと「次のランダムバトル」と同じ動きになる（CPU戦ではCPUの武器を引き直して次の試合、オンライン戦では接続を切ってランダムマッチ待機に入り直す）。長押しでは連続実行しない。</li>
     </ul>
     <p class="rumor" id="rumor" hidden>噂：二本目の剣を抜いた者がいるらしい。盾を構えた最強の剣士も――。条件を満たした者だけに与えられる技は、他にもあるという。</p>
   </section>
@@ -772,7 +765,7 @@
     オンライン対戦では、接続の仲介に外部サービス（Supabase Realtime）を使い、表示名・武器・操作入力が対戦相手に送られます。試合中の通信はブラウザ同士の直接接続（WebRTC）です。
   </footer>
   <div class="version-bar">
-    <span id="version-label">ver.23</span>
+    <span id="version-label">ver.24</span>
     <button type="button" id="changelog-open" aria-haspopup="dialog">更新情報</button>
   </div>
 </main>
@@ -781,6 +774,32 @@
     <h2 id="changelog-title">更新情報</h2>
     <ul id="changelog-list"></ul>
     <button type="button" class="changelog-close" id="changelog-close">閉じる</button>
+  </section>
+</div>
+<div class="keyconfig-backdrop settings-backdrop" id="settings-backdrop" hidden>
+  <section class="keyconfig-sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <h2 id="settings-title">設定</h2>
+    <div class="setup-row">
+      <span class="seg-label" id="move-input-label">移動操作（スマホ）</span>
+      <div class="seg" role="group" aria-labelledby="move-input-label">
+        <button type="button" data-move-input="stick" aria-pressed="true">スティック</button>
+        <button type="button" data-move-input="tap" aria-pressed="false">タップ</button>
+      </div>
+      <span class="online-note">スティックは左下を左右に倒して移動（倒し具合で速度が変わる）。タップは従来の前進／後退ボタン。設定はこの端末に保存される。</span>
+    </div>
+    <div class="setup-row">
+      <span class="seg-label" id="keyconfig-label">キー配置（PC）</span>
+      <button type="button" class="keyconfig-open-btn" id="keyconfig-open" aria-haspopup="dialog">キーを変更する</button>
+      <span class="online-note">移動・攻撃・パリィ・ステップ・スキル・開始・リトライ・次のランダムバトルのキーを変更できる。設定はこの端末に保存される。</span>
+    </div>
+    <div class="setup-row">
+      <span class="seg-label" id="padconfig-label">ボタン配置（スマホ）</span>
+      <button type="button" class="keyconfig-open-btn" id="padconfig-open" aria-haspopup="dialog">配置を変更する</button>
+      <span class="online-note">移動・通常攻撃・パリィ・ステップ・スキル4つをドラッグで自由に配置できる。設定はこの端末に保存される。</span>
+    </div>
+    <div class="keyconfig-foot">
+      <button type="button" class="keyconfig-close" id="settings-close">閉じる</button>
+    </div>
   </section>
 </div>
 <div class="keyconfig-backdrop" id="keyconfig-backdrop" hidden>
@@ -850,8 +869,9 @@ var SKILL_COLORS=['#38e1ff','#c99aff','#ffb347','#ff5d73'];
 
 /* バージョンと更新履歴はここで一元管理する。
    更新時は VERSION を上げ、CHANGELOG の先頭に1行追加する。 */
-var VERSION='ver.23';
+var VERSION='ver.24';
 var CHANGELOG=[
+  {version:'ver.24',text:'キャラクターの見た目を強化'},
   {version:'ver.23',text:'スマホのボタン配置設定を追加（ドラッグで自由配置、パリィとステップの初期位置を交換）'},
   {version:'ver.22',text:'バランス調整'},
   {version:'ver.21',text:'バランス調整（槍・短剣を強化）、キー配置設定を追加（ステップとパリィのデフォルトキーを交換）'},
@@ -893,10 +913,12 @@ function closeAllModals(){
   var b2=document.getElementById('home-guide-backdrop');
   var b3=document.getElementById('keyconfig-backdrop');
   var b4=document.getElementById('padconfig-backdrop');
+  var b5=document.getElementById('settings-backdrop');
   if(b1)b1.hidden=true;
   if(b2)b2.hidden=true;
   if(b3)b3.hidden=true;
   if(b4)b4.hidden=true;
+  if(b5)b5.hidden=true;
   openModals={};setModalOpen('__none__',false);
 }
 /* inert未対応環境でもTabで背景へ抜けないようフォーカスを閉じ込める */
@@ -944,6 +966,51 @@ document.addEventListener('keydown',function(e){
   document.addEventListener('keydown',function(e){
     if(e.code==='Escape'&&!backdrop.hidden)closeSheet();
   });
+})();
+
+/* 設定シート: 移動操作（スマホ）・キー配置（PC）・ボタン配置（スマホ）を
+   トップバーの「設定」にまとめたもの。各項目の機能・保存先・デフォルトは
+   従来どおり。キー配置／ボタン配置のシートはこの上に重なって開く。 */
+(function(){
+  var backdrop=document.getElementById('settings-backdrop');
+  var openBtn=document.getElementById('settings-open');
+  var closeBtn=document.getElementById('settings-close');
+  if(!backdrop||!openBtn||!closeBtn)return;
+  function openSheet(){
+    /* オンライン接続中（待機・ロビー・対戦中）は開けない。モーダル表示中は
+       試合が止まり、ホストの送信停止で相手が切断判定になったり、ゲストが
+       操作不能のまま被弾したりするため（更新情報・キー配置と同じ扱い）。 */
+    if(typeof net!=='undefined'&&net&&net.enabled&&net.state!=='idle'){
+      setStatus('オンライン対戦中は設定を変更できないよ。退出してから設定してね。');
+      return;
+    }
+    /* 試合中（カウントダウン含む）も開けない。ボタン配置は戦闘中固定で、
+       移動操作の切替も選択画面・決着後のみとする。 */
+    if(typeof phase!=='undefined'&&(phase==='count'||phase==='fight')){
+      setStatus('試合中は設定を変更できないよ。決着後か「最初から」で戻ってから設定してね。');
+      return;
+    }
+    backdrop.hidden=false;setModalOpen('settings',true);clearInputs();
+    try{closeBtn.focus({preventScroll:true});}catch(e){closeBtn.focus();}
+  }
+  function closeSheet(){
+    backdrop.hidden=true;setModalOpen('settings',false);openBtn.focus();
+  }
+  openBtn.addEventListener('click',openSheet);
+  closeBtn.addEventListener('click',closeSheet);
+  backdrop.addEventListener('click',function(e){if(e.target===backdrop)closeSheet();});
+  /* キャプチャ段階で受ける: キー配置シートのEsc処理（windowキャプチャ、
+     後から登録）より先に判定しないと、そちらが先に閉じてしまい
+     「上にシートが開いている」ことを検知できない。 */
+  window.addEventListener('keydown',function(e){
+    if(e.code!=='Escape'||backdrop.hidden)return;
+    /* 上に重なったキー配置／ボタン配置シートが開いているときは、
+       Escはそちらだけを閉じる（設定シートは残す）。 */
+    var key=document.getElementById('keyconfig-backdrop');
+    var pad=document.getElementById('padconfig-backdrop');
+    if((key&&!key.hidden)||(pad&&!pad.hidden))return;
+    closeSheet();
+  },true);
 })();
 
 /* ホーム画面追加の案内ポップアップ: スマホ（タッチ端末・狭幅、横持ち含む）の
@@ -1001,7 +1068,7 @@ var HOME_GUIDE_KEY='sao-duel-home-guide-dismissed-v1';
   },600);
 })();
 
-/* スマホの移動操作: スティック（デフォルト）／タップ。選択画面で切り替え、
+/* スマホの移動操作: スティック（デフォルト）／タップ。「設定」で切り替え、
    localStorageに保存して次回も維持する。PC幅の表示・キーボードは不変。 */
 var MOVE_INPUT_KEY='sao-duel-move-input-v1';
 var moveInputMode='stick';
@@ -1035,7 +1102,7 @@ document.querySelectorAll('[data-move-input]').forEach(function(b){
 });
 applyMoveInputMode(moveInputMode,false);
 
-/* キー配置設定: 選択画面から変更でき、解放・記録とは別のキーで
+/* キー配置設定: 「設定」から変更でき、解放・記録とは別のキーで
    localStorageに保存する。保存済み設定があればそれを優先し、
    未保存のときだけデフォルト（ステップK／パリィL）になる。
    矢印キー（移動）と数字キー1〜4（スキル）は固定の予備で、
@@ -1047,11 +1114,12 @@ var KEY_ACTIONS=[
   {id:'step',label:'ステップ'},
   {id:'sk0',label:'ソードスキル1（単発）'},{id:'sk1',label:'ソードスキル2（連撃）'},
   {id:'sk2',label:'ソードスキル3（突進）'},{id:'sk3',label:'ソードスキル4（重撃）'},
-  {id:'start',label:'開始'},{id:'retry',label:'リトライ／再戦'}
+  {id:'start',label:'開始'},{id:'retry',label:'リトライ／再戦'},
+  {id:'nextRandom',label:'次のランダムバトル'}
 ];
 var DEFAULT_KEYBINDS={left:'KeyA',right:'KeyD',normal:'KeyJ',parry:'KeyL',
   step:'KeyK',sk0:'KeyU',sk1:'KeyI',sk2:'KeyO',sk3:'KeyP',
-  start:'Enter',retry:'KeyR'};
+  start:'Enter',retry:'KeyR',nextRandom:'KeyN'};
 var KEY_ALIASES={ArrowLeft:'left',ArrowRight:'right',
   Digit1:'sk0',Digit2:'sk1',Digit3:'sk2',Digit4:'sk3'};
 function isForbiddenKeyCode(code){
@@ -1238,7 +1306,7 @@ function setKeyConfigMsg(text){
   },true);
 })();
 
-/* スマホのボタン配置設定: 選択画面の設定画面でのみドラッグで変更でき、
+/* スマホのボタン配置設定: 「設定」のボタン配置画面でのみドラッグで変更でき、
    戦闘中は固定（実ボタン自体はドラッグできない）。解放・記録・キー配置とは
    別のキーで localStorage に保存し、保存済みが優先、未保存はデフォルト
    （ver.23でパリィとステップの位置を交換した配置）。
@@ -3152,6 +3220,8 @@ function syncResultButtons(){
   document.getElementById('result-setup-btn').disabled=!!net.peerGone;
   document.getElementById('rematch-btn').textContent=net.waitingCpu
     ?'次のCPU戦（待機継続）':'再戦する（'+keyLabel(keybinds.retry)+'）';
+  document.getElementById('result-next-random-btn').textContent=
+    '次のランダムバトル（'+keyLabel(keybinds.nextRandom)+'）';
   document.getElementById('result-setup-btn').textContent=net.waitingCpu
     ?'待機画面に戻る':'設定を変える';
 }
@@ -3943,17 +4013,120 @@ function limb(x1,y1,x2,y2,x3,y3,width,color){
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.stroke();
 }
+/* --- ver.24: シルエット描き込み用ヘルパー（描画のみ・判定には影響しない） ---
+   衣装・髪型・装飾はすべてオリジナル。特定キャラを想起させる組み合わせは避け、
+   プレイヤー＝青系／CPU＝赤紫系の色分けを維持する。 */
+function poly(pts,fill,stroke,lw){
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0],pts[0][1]);
+  for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.6;ctx.lineJoin='round';ctx.stroke();}
+}
+/* 関節のあるテーパー四肢: 太もも→脛、上腕→前腕のように先細らせる */
+function taperedLimb(x1,y1,x2,y2,x3,y3,w1,w2,w3,color,shade){
+  function seg(ax,ay,bx,by,wa,wb){
+    var dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+    var nx=-dy/len,ny=dx/len;
+    poly([[ax+nx*wa,ay+ny*wa],[bx+nx*wb,by+ny*wb],
+          [bx-nx*wb,by-ny*wb],[ax-nx*wa,ay-ny*wa]],color);
+    if(shade){ /* 下側に簡易陰影 */
+      poly([[ax,ay],[bx,by],[bx-nx*wb,by-ny*wb],[ax-nx*wa,ay-ny*wa]],shade);
+    }
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(ax,ay,wa,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(bx,by,wb,0,Math.PI*2);ctx.fill();
+  }
+  seg(x1,y1,x2,y2,w1,w2);
+  seg(x2,y2,x3,y3,w2,w3);
+}
+/* ブーツ: 筒＋つま先＋かかと（前方向はローカル+x） */
+function drawBoot(x,y,pal,ghost){
+  var boot=ghost||pal.boot,trim=ghost||pal.accent;
+  poly([[x-5,y-16],[x+5,y-16],[x+6,y-4],[x+15,y-2],[x+16,y+1],
+        [x+5,y+1],[x+4,y-2],[x-4,y-2],[x-5,y+1],[x-8,y+1],[x-7,y-4]],boot);
+  ctx.fillStyle=trim;ctx.fillRect(x-5,y-16,10,3);
+  ctx.fillStyle=ghost||'rgba(255,255,255,.16)';
+  ctx.fillRect(x+2,y-13,2.4,9);
+}
+/* 背中／腰の鞘や小物（武器種ごとに位置を変える） */
+function drawBackGear(f,pal,ghost,hipY,shY,lean,flutter){
+  var w=weaponOf(f),dark=ghost||pal.coatDark,trim=ghost||pal.accent,leather=ghost||'#6b4a2f';
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  function scabbard(x,y,angle,len,wid){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    poly([[0,-wid],[len-8,-wid*.8],[len,0],[len-8,wid*.8],[0,wid]],dark,ghost||'rgba(200,162,74,.55)',1.2);
+    ctx.fillStyle=trim;ctx.fillRect(2,-wid,4,wid*2);
+    ctx.fillStyle=leather;ctx.fillRect(len*.45,-wid*.85,5,wid*1.7);
+    ctx.restore();
+  }
+  if(w.id==='sword'||w.id==='rapier'||w.id==='curved'||w.id==='greatsword'){
+    /* 背中に斜め一本だけ（空の鞘） */
+    var sl=w.id==='greatsword'?74:(w.id==='rapier'?64:60);
+    scabbard(lean-12,shY+10,2.25,sl,w.id==='greatsword'?6:4.6);
+    ctx.strokeStyle=leather;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(lean-12,shY+10);ctx.lineTo(lean+10,hipY-6);ctx.stroke();
+  }else if(w.id==='dark'){
+    /* 太い黒鞘を背中に斜め（紫の縁取り） */
+    scabbard(lean-13,shY+8,2.2,72,7);
+    ctx.strokeStyle=ghost||'#7a4ae0';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(lean-13,shY+8);ctx.lineTo(lean+11,hipY-6);ctx.stroke();
+  }else if(w.id==='kaishin'){
+    /* 鞘は腰に短く、環状の飾りを添える */
+    scabbard(-5,hipY-3,2.95,46,4.4);
+    ctx.strokeStyle=trim;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(-18,hipY+8,6,0,Math.PI*2);ctx.stroke();
+  }else if(w.id==='dual'){
+    /* 二刀は背中ではなく腰の両側に鞘（オリジナル配置） */
+    scabbard(-8,hipY-2,2.75,50,4.2);
+    scabbard(6,hipY+2,2.95,46,4.2);
+  }else if(w.id==='katana'||w.id==='battou'||w.id==='dagger'||w.id==='divine'){
+    scabbard(-4,hipY-4,3.02,w.id==='dagger'?34:(w.id==='divine'?52:60),w.id==='dagger'?4:5);
+  }else if(w.throwing){
+    /* 腰の投擲ポーチ＋覗く手裏剣 */
+    poly([[-16,hipY-6],[2,hipY-8],[4,hipY+12],[-13,hipY+14]],leather,trim,1.4);
+    ctx.fillStyle=ghost||'#e8eeff';
+    ctx.save();ctx.translate(-7,hipY-8);ctx.rotate(.5);
+    for(var i=0;i<4;i++){ctx.save();ctx.rotate(i*Math.PI/2);
+      poly([[0,-2.2],[9,0],[0,2.2]],ghost||'#c8d2ee');ctx.restore();}
+    ctx.restore();
+  }else if(w.id==='whip'){
+    /* 腰に巻いた予備の鞭 */
+    ctx.strokeStyle=ghost||'#8a5a34';ctx.lineWidth=3.6;
+    ctx.beginPath();ctx.arc(-12,hipY+2,11,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(-12,hipY+2,6.5,0,Math.PI*2);ctx.stroke();
+  }else if(w.unarmed||w.id==='claw'){
+    /* 腰帯の垂れ布 */
+    poly([[-12,hipY-2],[-2,hipY-2],[-6+flutter*.5,hipY+26],[-14+flutter*.5,hipY+22]],trim);
+  }else{
+    /* 槍・斧・棍など: 背負いベルト＋小袋 */
+    ctx.strokeStyle=leather;ctx.lineWidth=4.4;
+    ctx.beginPath();ctx.moveTo(lean-11,shY+8);ctx.lineTo(lean+11,hipY-4);ctx.stroke();
+    poly([[-18,hipY-4],[-4,hipY-6],[-3,hipY+10],[-16,hipY+12]],leather,trim,1.3);
+  }
+  ctx.restore();
+}
 function weaponPose(f){
   var bob=Math.sin(globalT*3.2+(f.isPlayer?0:2))*.05;
   var w=weaponOf(f);
-  var idleAngle=(w.id==='spear'||w.id==='longlance'||w.id==='infinite'||w.id==='rapier')?-.12:
-    (w.unarmed||w.id==='claw'?-.3:(w.id==='handaxe'?-.7:
-      (w.id==='whip'?-.95:(w.throwing?-.45:-.55))));
+  /* 武器ごとの構え（角度・手の位置）。見た目だけの差で判定は変えない */
+  var IDLE={
+    sword:[-.52,22,-102],rapier:[-.08,27,-106],curved:[-.78,18,-100],
+    dagger:[-.22,25,-95],mace:[-.98,16,-108],katana:[-.36,17,-100],
+    greatsword:[-.88,12,-110],axe:[-.95,13,-108],spear:[-.07,19,-100],
+    martial:[-.3,25,-99],handaxe:[-.82,17,-104],longlance:[-.04,19,-101],
+    claw:[-.35,24,-98],throwing:[-.42,22,-101],whip:[-.5,18,-106],
+    dual:[-.28,25,-100],divine:[-.92,17,-108],dark:[-1.08,12,-112],
+    infinite:[-.18,20,-102],shuriken:[-.95,20,-112],kaishin:[.42,26,-96]
+  };
+  var idle=IDLE[w.id]||[-.55,20,-104];
+  var idleAngle=idle[0];
   if(f.state==='idle'||f.state==='move'){
     if(w.id==='battou') // 納刀構え: 手は柄に添えて低く
-      return{angle:.32+bob,handX:8,handY:-86+bob*22,glow:0,arc:0};
-    return{angle:idleAngle+bob,handX:w.twoHand?14:(w.unarmed?24:20),
-      handY:(w.unarmed?-98:-104)+bob*22,glow:0,arc:0};
+      return{angle:.18+bob,handX:3,handY:-82+bob*22,glow:0,arc:0};
+    return{angle:idleAngle+bob,handX:idle[1],
+      handY:idle[2]+bob*22,glow:0,arc:0};
   }
   if(f.state==='counter')return{angle:-1.15,handX:30,handY:-108,glow:.7,arc:0,parry:true};
   if(f.state==='recover')return{angle:.7,handX:18,handY:-80,glow:0,arc:0};
@@ -4019,180 +4192,572 @@ function drawWeaponShape(f,handX,handY,angle,ghost,glowColor,glow){
   }
   ctx.lineCap='round';ctx.lineJoin='round';
   if(w.id==='sword'||w.id==='greatsword'||w.id==='dual'||w.id==='divine'||w.id==='dark'||w.id==='kaishin'){
-    var half=(w.id==='greatsword'||w.id==='dark')?7:3.5;
+    var half=(w.id==='greatsword'||w.id==='dark')?7:(w.id==='kaishin'?3:4);
     if(w.darkBlade&&!ghost){steel='#4a4470';gold='#9a6aff';}
-    ctx.fillStyle=steel;
-    ctx.beginPath();ctx.moveTo(4,-half);ctx.lineTo(len-12,-half);ctx.lineTo(len,0);
-    ctx.lineTo(len-12,half);ctx.lineTo(4,half);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=ghost||'rgba(90,110,170,.8)';ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(len-14,0);ctx.stroke();
-    ctx.strokeStyle=gold;ctx.lineWidth=4.5;
-    ctx.beginPath();ctx.moveTo(2,-half-6);ctx.lineTo(2,half+6);ctx.stroke();
+    if(w.id==='divine'&&!ghost)gold='#e3b959';
+    /* 刃: 上面を明るく、下面に陰影、中央に樋（フルーラー） */
+    poly([[4,-half],[len-12,-half],[len,0],[4,0]],ghost||'#f4f8ff');
+    poly([[4,0],[len,0],[len-12,half],[4,half]],steel);
+    if(w.id==='dark'&&!ghost){ /* 暗黒剣: 刃の根元に刻み */
+      ctx.fillStyle='#2c2750';
+      for(var di=0;di<3;di++)poly([[16+di*9,half],[21+di*9,half],[18+di*9,half-4]],'#2c2750');
+    }
+    ctx.strokeStyle=w.id==='dual'&&!ghost?(f.isPlayer?'#38e1ff':'#ff5d73'):
+      (w.id==='kaishin'&&!ghost?'#ffd23e':(ghost||'rgba(90,110,170,.85)'));
+    ctx.lineWidth=w.unique?2.2:1.6;
+    ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(len-15,0);ctx.stroke();
+    if(w.id==='dark'&&!ghost){ /* 刃縁の紫の光 */
+      ctx.strokeStyle='rgba(190,140,255,.85)';ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(5,-half+.6);ctx.lineTo(len-13,-half+.6);ctx.stroke();
+    }
+    ctx.strokeStyle=ghost||'rgba(255,255,255,.9)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(5,-half+.8);ctx.lineTo(len-13,-half+.8);ctx.stroke();
+    /* 鍔: 種別で形を変える */
+    ctx.strokeStyle=gold;ctx.lineCap='round';
+    if(w.id==='divine'){ /* 大きめの金鍔＋中央の宝石 */
+      ctx.lineWidth=5;
+      ctx.beginPath();ctx.moveTo(2,-half-8);ctx.quadraticCurveTo(7,0,2,half+8);ctx.stroke();
+      ctx.fillStyle=ghost||'#38e1ff';
+      ctx.beginPath();ctx.arc(3,0,3.2,0,Math.PI*2);ctx.fill();
+    }else if(w.id==='dual'){ /* 反った鍔 */
+      ctx.lineWidth=4.2;
+      ctx.beginPath();ctx.moveTo(-1,-half-6);ctx.quadraticCurveTo(6,0,-1,half+6);ctx.stroke();
+    }else if(w.id==='kaishin'){ /* 小さな鍔＋環状の柄頭 */
+      ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(2,-half-4);ctx.lineTo(2,half+4);ctx.stroke();
+    }else{
+      ctx.lineWidth=4.5;
+      ctx.beginPath();ctx.moveTo(2,-half-6);ctx.lineTo(2,half+6);ctx.stroke();
+      ctx.fillStyle=gold;
+      ctx.beginPath();ctx.arc(2,-half-6,2.6,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(2,half+6,2.6,0,Math.PI*2);ctx.fill();
+    }
+    /* 柄: 巻き模様＋柄頭 */
     ctx.strokeStyle=dark;ctx.lineWidth=6;
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-14,0);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.75)';ctx.lineWidth=1.6;
+    for(var gi=0;gi<3;gi++){
+      ctx.beginPath();ctx.moveTo(-3-gi*4,-2.6);ctx.lineTo(-5-gi*4,2.6);ctx.stroke();
+    }
+    if(w.id==='kaishin'){
+      ctx.strokeStyle=gold;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.arc(-18,0,4.6,0,Math.PI*2);ctx.stroke();
+    }else{
+      ctx.fillStyle=gold;
+      ctx.beginPath();ctx.arc(-15.5,0,3.4,0,Math.PI*2);ctx.fill();
+    }
   }else if(w.id==='rapier'){
-    ctx.strokeStyle=steel;ctx.lineWidth=2.6;
-    ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(len,0);ctx.stroke();
-    ctx.strokeStyle=gold;ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(4,0,9,-1.2,1.2);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(4,-9);ctx.quadraticCurveTo(14,0,4,9);ctx.stroke();
+    /* 細い刃＋椀型の鍔（カップガード） */
+    poly([[7,-1.6],[len,0],[7,1.6]],ghost||'#f4f8ff');
+    ctx.fillStyle=ghost||'rgba(200,162,74,.9)';
+    ctx.beginPath();ctx.arc(5,0,10,-1.25,1.25);ctx.quadraticCurveTo(-3,0,5,-9.5);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(5,0,10,-1.25,1.25);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(3,-9);ctx.quadraticCurveTo(15,0,3,9);ctx.stroke();
     ctx.strokeStyle=dark;ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-12,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-1,0);ctx.lineTo(-13,0);ctx.stroke();
+    ctx.fillStyle=gold;
+    ctx.beginPath();ctx.arc(-14.5,0,3,0,Math.PI*2);ctx.fill();
   }else if(w.id==='curved'){
-    ctx.strokeStyle=steel;ctx.lineWidth=6.5;
-    ctx.beginPath();ctx.moveTo(4,2);ctx.quadraticCurveTo(len*.55,-13,len,-3);ctx.stroke();
+    /* 曲刀: 幅のある反り刃＋刃文のような線 */
+    ctx.fillStyle=steel;
+    ctx.beginPath();
+    ctx.moveTo(4,-2);
+    ctx.quadraticCurveTo(len*.55,-16,len,-4);
+    ctx.quadraticCurveTo(len*.6,-6,4,5);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(255,255,255,.85)';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(6,-3);ctx.quadraticCurveTo(len*.55,-14.5,len-3,-4.5);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(90,110,170,.7)';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(8,1);ctx.quadraticCurveTo(len*.55,-8,len-8,-3);ctx.stroke();
     ctx.strokeStyle=gold;ctx.lineWidth=4;
     ctx.beginPath();ctx.moveTo(2,-7);ctx.lineTo(2,8);ctx.stroke();
     ctx.strokeStyle=dark;ctx.lineWidth=6;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-13,2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-13,3);ctx.stroke();
+    ctx.fillStyle=gold;
+    ctx.beginPath();ctx.arc(-14,3,3,0,Math.PI*2);ctx.fill();
   }else if(w.id==='dagger'){
-    ctx.fillStyle=steel;
-    ctx.beginPath();ctx.moveTo(3,-5);ctx.lineTo(len-9,-3.5);ctx.lineTo(len,0);
-    ctx.lineTo(len-9,3.5);ctx.lineTo(3,5);ctx.closePath();ctx.fill();
+    /* 短剣: 葉型の刃＋樋 */
+    poly([[3,-5.5],[len*.55,-4.6],[len,0],[3,0]],ghost||'#f4f8ff');
+    poly([[3,0],[len,0],[len*.55,4.6],[3,5.5]],steel);
+    ctx.strokeStyle=ghost||'rgba(90,110,170,.85)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(len-10,0);ctx.stroke();
     ctx.strokeStyle=gold;ctx.lineWidth=4;
-    ctx.beginPath();ctx.moveTo(1,-8);ctx.lineTo(1,8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(1,-8);ctx.quadraticCurveTo(5,0,1,8);ctx.stroke();
     ctx.strokeStyle=dark;ctx.lineWidth=6;
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-11,0);ctx.stroke();
-  }else if(w.id==='mace'){
-    ctx.strokeStyle=wood;ctx.lineWidth=6;
-    ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(len-12,0);ctx.stroke();
-    ctx.fillStyle=ghost||'#9aa7c9';
-    ctx.beginPath();ctx.arc(len-8,0,13,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=ghost||'#c8d2ee';ctx.lineWidth=3.4;
-    for(var i=0;i<6;i++){
-      var a=i*Math.PI/3;
-      ctx.beginPath();
-      ctx.moveTo(len-8+Math.cos(a)*11,Math.sin(a)*11);
-      ctx.lineTo(len-8+Math.cos(a)*18,Math.sin(a)*18);
-      ctx.stroke();
-    }
-  }else if(w.id==='katana'||w.id==='battou'){
-    ctx.strokeStyle=steel;ctx.lineWidth=4.6;
-    ctx.beginPath();ctx.moveTo(5,1);ctx.quadraticCurveTo(len*.55,-6,len,-1);ctx.stroke();
     ctx.fillStyle=gold;
-    ctx.beginPath();ctx.ellipse(2,0,3.4,8,0,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=dark;ctx.lineWidth=6;
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-17,1);ctx.stroke();
-  }else if(w.id==='axe'){
+    ctx.beginPath();ctx.arc(-12.5,0,3,0,Math.PI*2);ctx.fill();
+  }else if(w.id==='mace'){
+    /* 片手棍: フランジ付きの頭部 */
     ctx.strokeStyle=wood;ctx.lineWidth=6;
-    ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(len-2,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(len-14,0);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-6,-3);ctx.lineTo(-6,3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(len-20,-3);ctx.lineTo(len-20,3);ctx.stroke();
+    ctx.fillStyle=ghost||'#9aa7c9';
+    ctx.beginPath();ctx.arc(len-9,0,11.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=ghost||'#c8d2ee';
+    for(var i=0;i<6;i++){
+      var a=i*Math.PI/3+.3;
+      poly([[len-9+Math.cos(a-.32)*9,Math.sin(a-.32)*9],
+            [len-9+Math.cos(a)*18,Math.sin(a)*18],
+            [len-9+Math.cos(a+.32)*9,Math.sin(a+.32)*9]],ghost||'#c8d2ee');
+    }
+    ctx.fillStyle=ghost||'#e8eeff';
+    ctx.beginPath();ctx.arc(len-12,-4,3.4,0,Math.PI*2);ctx.fill();
+  }else if(w.id==='katana'||w.id==='battou'){
+    /* カタナ／抜刀: 反りのある片刃＋刃文＋菱巻きの柄 */
     ctx.fillStyle=steel;
     ctx.beginPath();
-    ctx.moveTo(len-26,-4);
-    ctx.quadraticCurveTo(len-4,-30,len+4,-16);
-    ctx.quadraticCurveTo(len-8,-2,len+4,14);
-    ctx.quadraticCurveTo(len-6,26,len-26,5);
+    ctx.moveTo(5,-2.4);
+    ctx.quadraticCurveTo(len*.55,-8.5,len,-2);
+    ctx.quadraticCurveTo(len*.55,-2.5,5,2.6);
     ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(255,255,255,.9)';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(7,-2.2);ctx.quadraticCurveTo(len*.55,-8,len-3,-2.2);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(120,150,210,.75)';ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for(var hi=0;hi<=8;hi++){
+      var hx2=12+hi*(len-26)/8,hy2=-1.6-Math.sin(hi/8*Math.PI)*3.4+(hi%2?1:-1);
+      if(hi===0)ctx.moveTo(hx2,hy2);else ctx.lineTo(hx2,hy2);
+    }
+    ctx.stroke();
+    ctx.fillStyle=gold;
+    ctx.beginPath();ctx.ellipse(2,0,3.4,8.4,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-18,1);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.8)';ctx.lineWidth=1.5;
+    for(var wi=0;wi<4;wi++){
+      ctx.beginPath();ctx.moveTo(-3-wi*4,-2.6);ctx.lineTo(-6-wi*4,2.8);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-3-wi*4,2.8);ctx.lineTo(-6-wi*4,-2.6);ctx.stroke();
+    }
+  }else if(w.id==='axe'||w.id==='handaxe'){
+    var big=w.id==='axe',ax=big?26:19,ay=big?30:23;
+    ctx.strokeStyle=wood;ctx.lineWidth=big?6:5.5;
+    ctx.beginPath();ctx.moveTo(big?-18:-11,0);ctx.lineTo(len-2,0);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.8)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(-4,-3);ctx.lineTo(-4,3);ctx.stroke();
+    /* 斧頭: 刃先を明るく、背にスパイク */
+    ctx.fillStyle=steel;
+    ctx.beginPath();
+    ctx.moveTo(len-ax,-4);
+    ctx.quadraticCurveTo(len-4,-ay,len+4,-ay*.55);
+    ctx.quadraticCurveTo(len-8,-2,len+4,ay*.5);
+    ctx.quadraticCurveTo(len-6,ay*.88,len-ax,5);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(255,255,255,.9)';ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(len-2,-ay+4);
+    ctx.quadraticCurveTo(len-6,-2,len-2,ay*.62);
+    ctx.stroke();
+    poly([[len-ax+2,-3],[len-ax-9,0],[len-ax+2,4]],ghost||'#9aa7c9');
     ctx.strokeStyle=gold;ctx.lineWidth=3;
-    ctx.beginPath();ctx.moveTo(len-24,-3);ctx.lineTo(len-24,4);ctx.stroke();
-  }else if(w.id==='handaxe'){
-    ctx.strokeStyle=wood;ctx.lineWidth=5.5;
-    ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(len-1,0);ctx.stroke();
-    ctx.fillStyle=steel;
-    ctx.beginPath();
-    ctx.moveTo(len-19,-3);
-    ctx.quadraticCurveTo(len-2,-23,len+4,-12);
-    ctx.quadraticCurveTo(len-6,-1,len+4,11);
-    ctx.quadraticCurveTo(len-4,20,len-19,4);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle=gold;ctx.lineWidth=2.8;
-    ctx.beginPath();ctx.moveTo(len-17,-2);ctx.lineTo(len-17,3);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(len-ax+2,-3.4);ctx.lineTo(len-ax+2,4.4);ctx.stroke();
   }else if(w.id==='spear'||w.id==='longlance'||w.id==='infinite'){
     var lance=w.id!=='spear';
+    if(w.id==='infinite'&&!ghost){
+      /* 幻影の槍が上下に重なって見える */
+      [-21,21].forEach(function(off,i){
+        ctx.save();ctx.globalAlpha=i?.16:.26;
+        ctx.strokeStyle=f.isPlayer?'#38e1ff':'#ff5d73';ctx.lineWidth=4;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(-40,off);ctx.lineTo(len-30,off);ctx.stroke();
+        ctx.fillStyle=f.isPlayer?'#38e1ff':'#ff5d73';
+        ctx.beginPath();
+        ctx.moveTo(len-32,off-7);ctx.lineTo(len-2,off);ctx.lineTo(len-32,off+7);
+        ctx.closePath();ctx.fill();
+        ctx.restore();
+      });
+    }
     ctx.strokeStyle=wood;ctx.lineWidth=lance?5.5:5;
     ctx.beginPath();ctx.moveTo(lance?-42:-34,0);ctx.lineTo(len-(lance?26:20),0);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(232,195,154,.55)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(lance?-40:-32,-1.6);ctx.lineTo(len-(lance?28:22),-1.6);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.85)';ctx.lineWidth=2.2;
+    [-14,6].forEach(function(bx){
+      ctx.beginPath();ctx.moveTo(bx,-3);ctx.lineTo(bx,3);ctx.stroke();
+    });
     if(lance){ // 石突き（柄尻の金具）
       ctx.fillStyle=gold;
       ctx.beginPath();ctx.moveTo(-42,-4);ctx.lineTo(-52,0);ctx.lineTo(-42,4);ctx.closePath();ctx.fill();
     }
-    ctx.fillStyle=steel;
     var hw2=lance?8:6,hx=lance?28:22;
+    ctx.fillStyle=ghost||'#f4f8ff';
     ctx.beginPath();ctx.moveTo(len-hx,-hw2);ctx.quadraticCurveTo(len-7,-hw2+2,len,0);
+    ctx.lineTo(len-hx,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle=steel;
+    ctx.beginPath();ctx.moveTo(len-hx,0);ctx.lineTo(len,0);
     ctx.quadraticCurveTo(len-7,hw2-2,len-hx,hw2);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=ghost||'rgba(90,110,170,.85)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(len-hx+3,0);ctx.lineTo(len-4,0);ctx.stroke();
     ctx.strokeStyle=gold;ctx.lineWidth=3.4;
     ctx.beginPath();ctx.moveTo(len-hx-2,-hw2-1);ctx.lineTo(len-hx-2,hw2+1);ctx.stroke();
     if(lance){ // 穂先下の房
-      ctx.strokeStyle=ghost||(w.id==='infinite'?'#38e1ff':'#d84a5a');ctx.lineWidth=3;
+      ctx.strokeStyle=ghost||(w.id==='infinite'?(f.isPlayer?'#38e1ff':'#ff5d73'):'#d84a5a');ctx.lineWidth=3;
       for(var ti=-1;ti<=1;ti++){
         ctx.beginPath();ctx.moveTo(len-hx-2,ti*4);
         ctx.quadraticCurveTo(len-hx-12,ti*7+6,len-hx-16,ti*8+14);ctx.stroke();
       }
     }
   }else if(w.id==='claw'){
-    // 両手の爪刃（三本爪）
+    /* 両手の爪刃（三本爪・反りのある刃） */
     ctx.fillStyle=ghost||'#3a4166';
-    ctx.beginPath();ctx.arc(2,0,9,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=steel;ctx.lineWidth=4.6;
+    ctx.beginPath();ctx.arc(2,0,9.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.arc(2,0,9.5,-.9,.9);ctx.stroke();
     for(var ci=-1;ci<=1;ci++){
+      ctx.fillStyle=ghost||'#c8d2ee';
       ctx.beginPath();
-      ctx.moveTo(6,ci*7);
-      ctx.quadraticCurveTo(len*.6,ci*13-4,len,ci*9-2);
+      ctx.moveTo(6,ci*6-2.4);
+      ctx.quadraticCurveTo(len*.6,ci*10-6,len,ci*7-2);
+      ctx.quadraticCurveTo(len*.6,ci*10-1,6,ci*6+2.4);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle=ghost||'rgba(255,255,255,.85)';ctx.lineWidth=1.2;
+      ctx.beginPath();
+      ctx.moveTo(8,ci*6-2);
+      ctx.quadraticCurveTo(len*.6,ci*10-5.4,len-3,ci*7-2.2);
       ctx.stroke();
     }
     ctx.strokeStyle=gold;ctx.lineWidth=4;
-    ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(-4,8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(-5,8);ctx.stroke();
   }else if(w.id==='whip'){
-    // 柄＋しなる鞭身（先端に金具）
-    ctx.strokeStyle=dark;ctx.lineWidth=6;
+    /* 柄＋しなる鞭身（節のある編み込み、先端に金具） */
+    ctx.strokeStyle=dark;ctx.lineWidth=6.5;
     ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(8,0);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(6,-3.4);ctx.lineTo(6,3.4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-11,-3.4);ctx.lineTo(-11,3.4);ctx.stroke();
     var wave=ghost?0:Math.sin(globalT*14)*10;
-    ctx.strokeStyle=ghost||'#8a5a34';ctx.lineWidth=4.2;
-    ctx.beginPath();ctx.moveTo(8,0);
-    ctx.quadraticCurveTo(len*.45,-16+wave,len*.78,10-wave);
-    ctx.quadraticCurveTo(len*.92,20-wave*.6,len,4-wave);
-    ctx.stroke();
+    function whipPt(t){
+      /* 2本のベジェを近似して節を打つ */
+      var x,y;
+      if(t<.72){var u=t/.72;
+        x=(1-u)*(1-u)*8+2*(1-u)*u*len*.45+u*u*len*.78;
+        y=2*(1-u)*u*(-16+wave)+u*u*(10-wave);
+      }else{var v=(t-.72)/.28;
+        x=(1-v)*(1-v)*len*.78+2*(1-v)*v*len*.92+v*v*len;
+        y=(1-v)*(1-v)*(10-wave)+2*(1-v)*v*(20-wave*.6)+v*v*(4-wave);
+      }
+      return[x,y];
+    }
+    ctx.strokeStyle=ghost||'#8a5a34';ctx.lineCap='round';
+    for(var wi2=0;wi2<14;wi2++){
+      var p1=whipPt(wi2/14),p2=whipPt((wi2+1)/14);
+      ctx.lineWidth=4.6-wi2*.22;
+      ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+    }
     ctx.fillStyle=gold;
     ctx.beginPath();ctx.arc(len,4-wave,4.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=ghost||'#ffe9b0';
+    ctx.beginPath();ctx.arc(len-1.4,2.6-wave,1.6,0,Math.PI*2);ctx.fill();
   }else if(w.throwing){
-    // 手に持った投剣（四方手裏剣）
-    ctx.fillStyle=steel;
+    /* 手に持った投剣（四方手裏剣・中央に穴） */
     ctx.save();ctx.translate(10,0);
-    if(w.id==='shuriken')ctx.scale(1.35,1.35);
+    if(w.id==='shuriken')ctx.scale(1.6,1.6);
     ctx.rotate(ghost?0:globalT*3);
     for(var ti2=0;ti2<4;ti2++){
       ctx.save();ctx.rotate(ti2*Math.PI/2);
-      ctx.beginPath();ctx.moveTo(0,-3.4);ctx.lineTo(17,0);ctx.lineTo(0,3.4);ctx.closePath();ctx.fill();
+      poly([[0,-3.6],[17,0],[0,0]],ghost||'#f4f8ff');
+      poly([[0,0],[17,0],[0,3.6]],steel);
       ctx.restore();
     }
     ctx.restore();
     ctx.fillStyle=gold;
-    ctx.beginPath();ctx.arc(10,0,3.6,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(10,0,3.8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=ghost||'#20264a';
+    ctx.beginPath();ctx.arc(10,0,1.7,0,Math.PI*2);ctx.fill();
   }else if(w.unarmed){
-    // 素手: 握った拳＋手首のバンド
+    /* 素手: バンテージを巻いた拳 */
     ctx.fillStyle=ghost||'#e8c39a';
     ctx.beginPath();ctx.arc(7,0,8.5,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle=ghost||'rgba(120,80,50,.7)';ctx.lineWidth=1.8;
     ctx.beginPath();ctx.arc(10,-2,4.5,-1.1,1.1);ctx.stroke();
-    ctx.strokeStyle=gold;ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(-3,-6);ctx.lineTo(-3,6);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(3,-7);ctx.quadraticCurveTo(9,-4,13,-5);ctx.stroke();
+    ctx.strokeStyle=ghost||'#d8deee';ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.moveTo(-1,-6.4);ctx.lineTo(1,6.4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-5,-6);ctx.lineTo(-3,6);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=4.6;
+    ctx.beginPath();ctx.moveTo(-8,-5.6);ctx.lineTo(-8,5.6);ctx.stroke();
   }
   ctx.restore();
 }
 function skillColorBack(f,accent){
   return f.state==='attack'&&f.spec&&f.spec.skill?f.spec.color:accent;
 }
+/* ユニークスキル専用モデル（描画のみ）。通常武器の体型に、種別ごとに
+   固有の装備・外套・装飾を重ねて一目で見分けられるようにする。
+   衣装はすべてオリジナルで、青系／赤紫系の陣営色は維持する。 */
+function drawUniqueBack(f,pal,ghost,hipY,shY,shX,wind,flutter){
+  var w=weaponOf(f);if(!w.unique)return;
+  var accent=pal.accent,dark=pal.coatDark,light=pal.coatLight;
+  var gold=ghost||'#c8a24a',steel=ghost||'#c8d2ee';
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  if(w.id==='dual'){
+    /* 腰から垂れる双子のリボン */
+    poly([[-8,hipY-2],[-2,hipY],[ -34-wind,hipY+42+flutter],[-42-wind,hipY+34+flutter]],accent);
+    poly([[2,hipY],[8,hipY+2],[-16-wind*.7,hipY+50-flutter],[-25-wind*.7,hipY+42-flutter]],light,accent,1.4);
+  }else if(w.id==='divine'){
+    /* 重装の背後を覆う幅広マント */
+    poly([[shX-16,shY+4],[shX+11,shY+2],[4,-9],[-30-wind*.5,-5],
+          [-48-wind*.8,hipY+36],[-34-wind*.4,shY+44]],dark,accent,2);
+    poly([[shX-13,shY+10],[-24-wind*.5,hipY+34],[-38-wind*.7,hipY+30],[-27,shY+40]],light);
+  }else if(w.id==='battou'){
+    /* 腰帯の長い垂れ */
+    poly([[-9,hipY-4],[-2,hipY-2],[-38-wind,hipY+46+flutter],[-48-wind,hipY+38+flutter]],accent);
+    poly([[-4,hipY+1],[3,hipY+3],[-22-wind*.7,hipY+56-flutter],[-31-wind*.7,hipY+48-flutter]],dark,accent,1.4);
+  }else if(w.id==='dark'){
+    /* ギザギザの黒いマントル */
+    poly([[shX-17,shY+2],[shX-30,shY+18],[shX-19,shY+24],[shX-36-wind*.4,hipY+34],
+          [shX-20,hipY+28],[shX-27-wind*.3,-16],[shX-8,hipY+22],[shX+2,shY+12]],
+      ghost||'#171126',ghost||'#7a4ae0',1.8);
+    if(!ghost){
+      ctx.strokeStyle='rgba(154,106,255,.55)';ctx.lineWidth=3;
+      for(var i=0;i<3;i++){
+        var wy=shY+22+i*30,ph=Math.sin(globalT*4+i*2.1)*5;
+        ctx.beginPath();ctx.moveTo(shX-24,wy);
+        ctx.quadraticCurveTo(shX-42-wind*.4,wy-12+ph,shX-34-wind*.5,wy-30+ph);ctx.stroke();
+      }
+    }
+  }else if(w.id==='infinite'){
+    /* 背後の浮遊リングと小槍先 */
+    ctx.strokeStyle=accent;ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.ellipse(shX-5,shY+30,35,54,0,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.ellipse(shX-5,shY+30,29,47,0,0,Math.PI*2);ctx.stroke();
+    for(var j=0;j<4;j++){
+      var a=globalT*.7+j*Math.PI/2;
+      var px=shX-5+Math.cos(a)*35,py=shY+30+Math.sin(a)*54;
+      poly([[px,py-9],[px+5,py+4],[px,py+1],[px-5,py+4]],steel,accent,1.2);
+    }
+  }else if(w.id==='shuriken'){
+    /* 背負った大手裏剣（予備）＋なびくスカーフ */
+    poly([[shX-12,shY+8],[shX-4,shY+12],[-42-wind,shY+34+flutter],[-50-wind,shY+24+flutter]],accent);
+    ctx.save();ctx.translate(-27,shY+27);ctx.rotate(ghost?0:globalT*.45);
+    for(var k=0;k<4;k++){
+      ctx.save();ctx.rotate(k*Math.PI/2);
+      poly([[0,-8],[38,0],[0,0]],ghost||'#eef3ff',accent,1.2);
+      poly([[0,0],[38,0],[0,8]],steel);
+      ctx.restore();
+    }
+    ctx.fillStyle=gold;ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(0,0,3.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }else if(w.id==='kaishin'){
+    /* 背後の欠けた照準リング */
+    ctx.strokeStyle=accent;ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.arc(shX-7,shY+27,34,-2.55,-.55);ctx.stroke();
+    ctx.beginPath();ctx.arc(shX-7,shY+27,34,.55,2.55);ctx.stroke();
+    ctx.strokeStyle=gold;ctx.lineWidth=2;
+    [[-41,shY+27],[-7,shY-7]].forEach(function(p){
+      ctx.beginPath();ctx.moveTo(p[0]-6,p[1]);ctx.lineTo(p[0]+6,p[1]);
+      ctx.moveTo(p[0],p[1]-6);ctx.lineTo(p[0],p[1]+6);ctx.stroke();
+    });
+  }
+  ctx.restore();
+}
+function drawUniqueLower(f,pal,ghost,hipY,footF,footB,kneeF,kneeB,wind){
+  var w=weaponOf(f);if(!w.unique)return;
+  var accent=pal.accent,dark=pal.coatDark,light=pal.coatLight;
+  var gold=ghost||'#c8a24a',armor=ghost||'#8b93b8';
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  if(w.id==='dual'){
+    poly([[-10,hipY-2],[-1,hipY],[-20-wind*.4,-18],[-29-wind*.4,-24]],dark,accent,1.6);
+    poly([[4,hipY],[13,hipY+2],[18+wind*.2,-28],[8,-34]],light,accent,1.6);
+  }else if(w.id==='divine'){
+    /* 鎧の腰垂れ（3枚）＋脛当て */
+    [-24,-8,8].forEach(function(x,i){
+      poly([[x,hipY-3],[x+15,hipY-3],[x+12,hipY+24+(i===1?5:0)],[x+2,hipY+24+(i===1?5:0)]],
+        i===1?armor:dark,gold,1.5);
+    });
+    taperedLimb(kneeB.x,kneeB.y,footB.x,footB.y-9,footB.x,footB.y-8,5.2,4.4,4,armor,null);
+    taperedLimb(kneeF.x,kneeF.y,footF.x,footF.y-9,footF.x,footF.y-8,5.6,4.8,4.2,ghost||'#aab4d4',null);
+  }else if(w.id==='battou'){
+    /* 幅広の袴風パネル（オリジナル意匠） */
+    poly([[-12,hipY-4],[0,hipY-3],[-8,-5],[-38,-5],[-30,hipY+24]],dark,accent,1.7);
+    poly([[1,hipY-3],[13,hipY-2],[39,-5],[7,-5],[2,hipY+24]],light,accent,1.7);
+    ctx.strokeStyle=ghost||'rgba(255,255,255,.28)';ctx.lineWidth=1.6;
+    [-24,-15,15,24].forEach(function(x){
+      ctx.beginPath();ctx.moveTo(x*.45,hipY+3);ctx.lineTo(x,-8);ctx.stroke();
+    });
+  }else if(w.id==='dark'){
+    poly([[-12,hipY-2],[0,hipY],[-16-wind*.3,-14],[-25,-30],[-30-wind*.3,-12]],ghost||'#171126',ghost||'#7a4ae0',1.7);
+    poly([[3,hipY],[13,hipY+2],[20,-24],[12,-38],[7,-20]],dark,ghost||'#7a4ae0',1.7);
+  }else if(w.id==='infinite'){
+    poly([[-11,hipY-2],[-2,hipY],[-18-wind*.35,-12],[-27-wind*.35,-18]],dark,accent,1.6);
+    poly([[4,hipY],[12,hipY+2],[16,-20],[7,-27]],light,accent,1.6);
+    ctx.strokeStyle=gold;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(-19-wind*.35,-20,5,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(14,-28,5,0,Math.PI*2);ctx.stroke();
+  }else if(w.id==='shuriken'){
+    /* 軽装の脛巻き */
+    [[kneeB,footB],[kneeF,footF]].forEach(function(pair){
+      for(var i=0;i<3;i++){
+        var t=.25+i*.24;
+        var x=pair[0].x+(pair[1].x-pair[0].x)*t;
+        var y=pair[0].y+(pair[1].y-8-pair[0].y)*t;
+        ctx.strokeStyle=i%2?accent:(ghost||'#d8deee');ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y+3);ctx.stroke();
+      }
+    });
+  }else if(w.id==='kaishin'){
+    /* 片側だけ長い非対称パネル */
+    poly([[-11,hipY-2],[-1,hipY],[-24-wind*.4,-10],[-34-wind*.4,-18]],dark,accent,1.8);
+    ctx.strokeStyle=gold;ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(-4,hipY+4);ctx.lineTo(-26-wind*.4,-12);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawUniqueUpper(f,pal,ghost,hipY,shY,shX,headX,headY,handX,handY){
+  var w=weaponOf(f);if(!w.unique)return;
+  var accent=pal.accent,dark=pal.coatDark,light=pal.coatLight;
+  var gold=ghost||'#c8a24a',armor=ghost||'#8b93b8';
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  if(w.id==='dual'){
+    /* 交差ベルト＋両肩の小肩当て */
+    ctx.strokeStyle=ghost||'#3a2a1e';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(shX-11,shY+10);ctx.lineTo(10,hipY-8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(shX+13,shY+10);ctx.lineTo(-9,hipY-8);ctx.stroke();
+    ctx.fillStyle=accent;ctx.beginPath();ctx.arc(shX+1,shY+27,4.2,0,Math.PI*2);ctx.fill();
+    [[shX-12,shY+7],[shX+10,shY+7]].forEach(function(p){
+      ctx.fillStyle=armor;
+      ctx.beginPath();ctx.ellipse(p[0],p[1],10,6.5,-.3,Math.PI*.95,Math.PI*2.05);ctx.fill();
+      ctx.strokeStyle=accent;ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.ellipse(p[0],p[1],10,6.5,-.3,Math.PI*1.12,Math.PI*1.95);ctx.stroke();
+    });
+  }else if(w.id==='divine'){
+    /* 胸当て＋大きな肩当てで重装感を出す */
+    poly([[shX-12,shY+5],[shX+14,shY+5],[11,hipY-8],[-9,hipY-8]],ghost||'#c3cade',gold,2);
+    poly([[shX+1,shY+5],[shX+14,shY+5],[11,hipY-8],[1,hipY-8]],ghost||'rgba(120,130,170,.45)');
+    ctx.strokeStyle=accent;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(shX+1,shY+8);ctx.lineTo(1,hipY-11);ctx.stroke();
+    poly([[shX+1,shY+15],[shX+7,shY+24],[shX+1,shY+34],[shX-5,shY+24]],accent);
+    [[shX-13,shY+6],[shX+11,shY+6]].forEach(function(p){
+      for(var i=0;i<3;i++){
+        ctx.fillStyle=i===1?armor:(ghost||'#c3cade');
+        ctx.beginPath();
+        ctx.ellipse(p[0],p[1]+i*5,13-i*1.6,7.5-i*.7,-.3,Math.PI*.92,Math.PI*2.08);
+        ctx.fill();
+        ctx.strokeStyle=gold;ctx.lineWidth=1.6;ctx.stroke();
+      }
+    });
+  }else if(w.id==='battou'){
+    /* 胸の巻き帯＋腰の大きな結び目 */
+    ctx.strokeStyle=accent;ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(shX-11,shY+13);ctx.lineTo(shX+14,shY+29);ctx.stroke();
+    ctx.strokeStyle=ghost||'#d8deee';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.moveTo(shX-11,shY+20);ctx.lineTo(shX+14,shY+36);ctx.stroke();
+    ctx.fillStyle=accent;
+    ctx.beginPath();ctx.ellipse(-13,hipY-3,8,5.5,-.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(-5,hipY-8,7,5,.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=gold;ctx.beginPath();ctx.arc(-9,hipY-5,3.4,0,Math.PI*2);ctx.fill();
+  }else if(w.id==='dark'){
+    /* 棘のある肩当て＋光る亀裂 */
+    [[shX-12,shY+7,-1],[shX+11,shY+7,1]].forEach(function(p){
+      ctx.fillStyle=ghost||'#241a3d';
+      ctx.beginPath();ctx.ellipse(p[0],p[1],11,7,-.3,Math.PI*.92,Math.PI*2.08);ctx.fill();
+      poly([[p[0]+p[2]*7,p[1]-3],[p[0]+p[2]*19,p[1]-13],[p[0]+p[2]*10,p[1]+2]],
+        ghost||'#241a3d',ghost||'#7a4ae0',1.4);
+      poly([[p[0]-2,p[1]-5],[p[0]+p[2]*4,p[1]-18],[p[0]+p[2]*7,p[1]-4]],
+        ghost||'#241a3d',ghost||'#7a4ae0',1.4);
+    });
+    if(!ghost){
+      var stage=Math.min(6,Math.floor((f.dmgTaken||0)/(HP_MAX*.10)));
+      ctx.strokeStyle='rgba(190,140,255,'+(.55+stage*.07)+')';ctx.lineWidth=2.2;
+      ctx.beginPath();
+      ctx.moveTo(shX-7,shY+14);ctx.lineTo(shX-1,shY+24);ctx.lineTo(shX-6,shY+34);
+      ctx.moveTo(shX+9,shY+12);ctx.lineTo(shX+4,shY+23);ctx.lineTo(shX+10,shY+33);
+      ctx.stroke();
+    }
+  }else if(w.id==='infinite'){
+    /* 胸のリング紋＋肩の浮遊小槍先 */
+    ctx.strokeStyle=gold;ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.arc(shX+2,shY+25,10,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=accent;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(shX+2,shY+25,5.5,0,Math.PI*2);ctx.stroke();
+    poly([[shX+2,shY+8],[shX+6,shY+19],[shX+2,shY+16],[shX-2,shY+19]],ghost||'#eef3ff',accent,1.2);
+    if(!ghost){
+      for(var i=0;i<2;i++){
+        var px=shX-20+i*43,py=shY-4+Math.sin(globalT*3+i*2)*4;
+        poly([[px,py-10],[px+4.5,py+5],[px,py+2],[px-4.5,py+5]],'#eef3ff',accent,1.2);
+      }
+    }
+  }else if(w.id==='shuriken'){
+    /* スカーフ＋口元マスク＋胸の巻き帯で軽装に */
+    poly([[headX-10,headY+5],[headX+11,headY+4],[headX+8,headY+14],[headX-6,headY+14]],dark,accent,1.5);
+    ctx.strokeStyle=accent;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(headX-7,headY+9);ctx.lineTo(headX+9,headY+8);ctx.stroke();
+    ctx.strokeStyle=accent;ctx.lineWidth=6;
+    ctx.beginPath();ctx.moveTo(shX-10,shY+8);ctx.quadraticCurveTo(shX+3,shY+15,shX+14,shY+7);ctx.stroke();
+    ctx.strokeStyle=ghost||'#3a2a1e';ctx.lineWidth=4.5;
+    ctx.beginPath();ctx.moveTo(shX-11,shY+18);ctx.lineTo(11,hipY-9);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(shX+14,shY+18);ctx.lineTo(-9,hipY-9);ctx.stroke();
+    ctx.fillStyle=gold;ctx.beginPath();ctx.arc(shX+1,shY+31,3.6,0,Math.PI*2);ctx.fill();
+  }else if(w.id==='kaishin'){
+    /* 片肩の大肩当て＋照準紋＋光る籠手 */
+    ctx.fillStyle=armor;
+    ctx.beginPath();ctx.ellipse(shX+11,shY+6,13,8,-.3,Math.PI*.92,Math.PI*2.08);ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle=accent;ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(shX+2,shY+26,9,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(shX-11,shY+26);ctx.lineTo(shX-4,shY+26);
+    ctx.moveTo(shX+8,shY+26);ctx.lineTo(shX+15,shY+26);
+    ctx.moveTo(shX+2,shY+13);ctx.lineTo(shX+2,shY+20);
+    ctx.moveTo(shX+2,shY+32);ctx.lineTo(shX+2,shY+39);
+    ctx.stroke();
+    ctx.fillStyle=gold;ctx.beginPath();ctx.arc(shX+2,shY+26,2.8,0,Math.PI*2);ctx.fill();
+    /* 前手の大きな籠手 */
+    ctx.fillStyle=ghost||'#46557c';
+    ctx.beginPath();ctx.arc(handX,handY,9.5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=gold;ctx.lineWidth=2.2;ctx.stroke();
+    if(!ghost){
+      var atk=f.state==='attack';
+      var pulse=.65+.35*Math.sin(globalT*7);
+      ctx.strokeStyle=accent;ctx.globalAlpha=atk?.95:.55*pulse;ctx.lineWidth=2.6;
+      ctx.beginPath();ctx.arc(handX,handY,atk?17:13.5,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=atk?.8:.4*pulse;ctx.lineWidth=2;
+      for(var i=0;i<4;i++){
+        var a=globalT*2.4+i*Math.PI/2,r1=atk?20:16,r2=atk?29:22;
+        ctx.beginPath();
+        ctx.moveTo(handX+Math.cos(a)*r1,handY+Math.sin(a)*r1);
+        ctx.lineTo(handX+Math.cos(a)*r2,handY+Math.sin(a)*r2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+  ctx.restore();
+}
 function drawFighter(f,ghost){
-  var accent=f.isPlayer?'#38e1ff':'#ff5d73';
-  var cloth=f.isPlayer?'#16283f':'#33182b';
-  var cloth2=f.isPlayer?'#1f3a5c':'#47203a';
+  /* 配色: プレイヤー青系／CPU赤紫系。髪・衣装はオリジナルデザイン */
+  var pal=f.isPlayer?{
+    accent:'#38e1ff',coat:'#1d3d63',coatLight:'#2a5484',coatDark:'#12263f',
+    pants:'#1e2c4e',pantsDark:'#141f38',hair:'#3d5a7d',hairDark:'#2a405c',
+    hairLight:'#5d7fa8',skin:'#eec9a3',skinShade:'#d9a878',boot:'#101a30'
+  }:{
+    accent:'#ff5d73',coat:'#55233e',coatLight:'#71304f',coatDark:'#381528',
+    pants:'#352240',pantsDark:'#241631',hair:'#8a4f5e',hairDark:'#653846',
+    hairLight:'#b07a86',skin:'#f0c8a8',skinShade:'#dda37e',boot:'#1c1024'
+  };
+  if(ghost){for(var pk in pal)pal[pk]=ghost;}
+  var accent=pal.accent;
   var w=weaponOf(f);
-  if(ghost)accent=ghost;
   ctx.save();
   ctx.translate(f.x,GROUND);
   if(!ghost){
     ctx.fillStyle='rgba(0,0,0,.4)';
-    ctx.beginPath();ctx.ellipse(0,8,42,9,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(0,8,46,9,0,0,Math.PI*2);ctx.fill();
   }
   ctx.scale(f.dir,1);
   if(ghost)ctx.globalAlpha=.28;
   if(f.flash>0&&!ghost)ctx.globalAlpha=.55+.45*Math.sin(globalT*60);
   if(w.darkBlade&&!ghost){
+    /* 常時うっすらした黒いオーラ。被ダメージ段階で濃くなる */
     var darkStageDraw=Math.min(6,Math.floor((f.dmgTaken||0)/(HP_MAX*.10)));
-    if(darkStageDraw>0){
-      ctx.save();ctx.globalAlpha=.10+.035*darkStageDraw;ctx.fillStyle='#7a4ae0';
-      ctx.beginPath();ctx.ellipse(0,-84,44+darkStageDraw*3,86,0,0,Math.PI*2);
-      ctx.fill();ctx.restore();
-    }
+    ctx.save();ctx.globalAlpha=.07+.035*darkStageDraw;ctx.fillStyle='#7a4ae0';
+    ctx.beginPath();ctx.ellipse(0,-84,44+darkStageDraw*3,86,0,0,Math.PI*2);
+    ctx.fill();ctx.restore();
   }
   if(f.bindT>0&&!ghost){
     ctx.save();ctx.strokeStyle='rgba(201,154,255,.9)';ctx.lineWidth=3.4;
@@ -4202,133 +4767,343 @@ function drawFighter(f,ghost){
     ctx.restore();
   }
 
-  var down=f.state==='down';
-  var crouch=0,lean=0;
-  if(f.state==='attack'&&attackPhase(f)==='windup')crouch=9;
-  if(f.state==='attack'&&attackPhase(f)==='active')lean=13;
-  if(f.state==='attack'&&attackPhase(f)==='recovery')lean=6;
-  if(f.state==='stagger')lean=-13;
-  if(f.state==='hit')lean=-10;
-  if(f.state==='step')lean=f.stepDir===f.dir?12:-10;
-  var bob=(f.state==='idle')?Math.sin(globalT*3.2+(f.isPlayer?0:2))*2.4:0;
-  var hipY=-74+crouch+bob,shY=-120+crouch+bob,shX=lean;
+  /* 武器ごとの基本姿勢（歩幅・腰の落とし・前傾）見た目のみ */
+  var STANCE={
+    greatsword:[1.22,5,-2],axe:[1.22,5,-2],dark:[1.26,7,-3],divine:[1.3,3,0],
+    spear:[1.18,3,4],longlance:[1.2,3,4],infinite:[1.22,2,6],
+    dagger:[.95,7,6],claw:[.95,7,6],martial:[1.05,7,6],
+    rapier:[.82,-2,3],battou:[1.28,13,8],katana:[1.12,5,3],
+    whip:[1.05,2,-2],throwing:[1,3,3],shuriken:[.88,8,7],
+    mace:[1.1,4,2],handaxe:[1.08,4,3],curved:[1.02,4,4],dual:[1.14,6,6],
+    kaishin:[1.1,7,7]
+  };
+  var stance=STANCE[w.id]||[1,2,2];
+  var crouch=stance[1],lean=stance[2];
+  var phaseNow=f.state==='attack'?attackPhase(f):null;
+  if(phaseNow==='windup'){crouch+=8;lean-=5;}
+  if(phaseNow==='active'){crouch+=2;lean+=12;}
+  if(phaseNow==='recovery'){crouch+=4;lean+=5;}
+  if(f.state==='stagger'){crouch+=3;lean-=14;}
+  if(f.state==='hit'){crouch+=2;lean-=11;}
+  if(f.state==='step')lean+=f.stepDir===f.dir?11:-9;
+  if(f.state==='parry'||f.state==='counter'){crouch+=3;lean+=4;}
+  if(f.state==='feint'){crouch+=6;lean-=4;}
+  var bob=(f.state==='idle')?Math.sin(globalT*3.2+(f.isPlayer?0:2))*2.2:0;
+  var hipY=-76+crouch+bob,shY=-122+crouch+bob,shX=lean;
+  var flutter=Math.sin(globalT*5+(f.isPlayer?0:3))*4;
+  /* コートのなびき: 前進・攻撃で後ろへ、後退で前へ、被弾で跳ねる */
+  var wind=flutter*.6,flare=0;
+  if(f.state==='step')wind+=f.stepDir===f.dir?17:-9;
+  if(f.state==='move')wind+=(f.moveDir*f.dir)*8;
+  if(phaseNow==='active')wind+=11;
+  if(phaseNow==='windup')wind-=5;
+  if(f.state==='hit'||f.state==='stagger'){wind+=8;flare=9;}
+  if(f.state==='win')wind+=6;
 
-  if(down){
-    ctx.fillStyle=cloth;
-    ctx.beginPath();ctx.ellipse(-6,-12,58,15,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=cloth2;ctx.beginPath();ctx.arc(52,-16,13,0,Math.PI*2);ctx.fill();
-    drawWeaponShape(f,26,-8,.06,ghost,accent,0);
+  if(f.state==='down'){
+    /* 倒れ: 広がったコート＋髪＋落ちた武器 */
+    poly([[-58,-4],[-30,-20],[8,-22],[44,-12],[56,-3]],pal.coatDark);
+    poly([[-44,-5],[-18,-24],[22,-24],[48,-10],[40,-4]],pal.coat);
+    ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-44,-6);ctx.quadraticCurveTo(0,-16,42,-8);ctx.stroke();
+    taperedLimb(6,-12,26,-8,44,-4,6.5,5,3.6,pal.pants,pal.pantsDark);
+    drawBoot(46,-3,pal,ghost);
+    ctx.fillStyle=pal.skin;
+    ctx.beginPath();ctx.arc(52,-15,11.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=pal.hair;
+    ctx.beginPath();ctx.arc(50,-18,12,Math.PI*.75,Math.PI*1.95);ctx.fill();
+    poly([[40,-24],[30,-8],[42,-6]],pal.hairDark);
+    drawWeaponShape(f,18,-6,.1,ghost,accent,0);
     ctx.restore();return;
   }
 
-  var footF={x:26,y:0},footB={x:-28,y:0},kneeF={x:16,y:-38},kneeB={x:-14,y:-38};
+  /* --- 脚の配置 --- */
+  var footF={x:26,y:0},footB={x:-28,y:0},kneeF={x:16,y:-40},kneeB={x:-14,y:-40};
   if(f.state==='move'){
     var sw=Math.sin(f.walkPhase);
-    footF={x:22+sw*20,y:-Math.max(0,Math.cos(f.walkPhase))*10};
-    footB={x:-22-sw*20,y:-Math.max(0,-Math.cos(f.walkPhase))*10};
-    kneeF={x:12+sw*10,y:-40};kneeB={x:-12-sw*10,y:-40};
-  }else if(f.state==='attack'&&attackPhase(f)==='active'&&f.spec&&f.spec.motion==='kick'){
-    // 体術の蹴り: 前脚を伸ばして蹴り込む
-    footF={x:56,y:-62};footB={x:-26,y:0};kneeF={x:30,y:-52};kneeB={x:-14,y:-38};
-  }else if(f.state==='step'||(f.state==='attack'&&attackPhase(f)==='active')){
-    footF={x:34,y:-6};footB={x:-40,y:-14};kneeF={x:20,y:-36};kneeB={x:-22,y:-34};
+    footF={x:22+sw*21,y:-Math.max(0,Math.cos(f.walkPhase))*11};
+    footB={x:-22-sw*21,y:-Math.max(0,-Math.cos(f.walkPhase))*11};
+    kneeF={x:13+sw*10,y:-42};kneeB={x:-13-sw*10,y:-42};
+  }else if(phaseNow==='active'&&f.spec&&f.spec.motion==='kick'){
+    footF={x:58,y:-64};footB={x:-26,y:0};kneeF={x:31,y:-54};kneeB={x:-14,y:-40};
+  }else if(f.state==='step'||phaseNow==='active'){
+    footF={x:35,y:-6};footB={x:-41,y:-15};kneeF={x:21,y:-38};kneeB={x:-23,y:-36};
   }else if(f.state==='stagger'||f.state==='hit'){
-    footF={x:14,y:0};footB={x:-36,y:0};
+    footF={x:15,y:0};footB={x:-37,y:-2};kneeF={x:10,y:-40};kneeB={x:-20,y:-38};
   }else if(f.state==='win'){
     footF={x:20,y:0};footB={x:-20,y:0};
+  }else if(w.id==='rapier'){
+    footF={x:30,y:0};footB={x:-24,y:-3};kneeF={x:19,y:-42};kneeB={x:-13,y:-40};
   }
-  limb(2,hipY,kneeF.x,kneeF.y,footF.x,footF.y,11,ghost?accent:cloth);
-  limb(-2,hipY,kneeB.x,kneeB.y,footB.x,footB.y,11,ghost?accent:cloth);
-  ctx.fillStyle=ghost?accent:'#0c1226';
-  ctx.fillRect(footF.x-4,footF.y-5,17,6);ctx.fillRect(footB.x-4,footB.y-5,17,6);
+  footF.x*=stance[0];footB.x*=stance[0];kneeF.x*=stance[0];kneeB.x*=stance[0];
 
-  var flutter=Math.sin(globalT*5+(f.isPlayer?0:3))*5;
-  ctx.fillStyle=ghost?accent:cloth2;
-  ctx.beginPath();
-  ctx.moveTo(shX-8,shY+4);
-  ctx.quadraticCurveTo(-40-lean,shY+44,-52+flutter,-16);
-  ctx.quadraticCurveTo(-26,-26,-4,hipY+8);
-  ctx.closePath();ctx.fill();
-
-  ctx.fillStyle=ghost?accent:cloth;
-  ctx.beginPath();
-  ctx.moveTo(shX-13,shY);ctx.lineTo(shX+14,shY+2);ctx.lineTo(10,hipY+6);ctx.lineTo(-11,hipY+6);
-  ctx.closePath();ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(shX-11,shY+8);ctx.lineTo(9,hipY-2);ctx.stroke();
-  ctx.fillStyle=accent;ctx.fillRect(-11,hipY-2,22,5);
-
-  var headX=shX+5,headY=shY-17;
-  ctx.fillStyle=ghost?accent:cloth2;
-  ctx.beginPath();ctx.arc(headX,headY,14,0,Math.PI*2);ctx.fill();
-  if(f.isPlayer){
+  /* --- ロングコートの裾（2枚に割れたテール） --- */
+  function coatTail(tipX,tipY,ctrlX,color){
+    ctx.fillStyle=color;
     ctx.beginPath();
-    ctx.moveTo(headX-13,headY-6);ctx.quadraticCurveTo(headX-4,headY-26,headX+13,headY-10);
-    ctx.quadraticCurveTo(headX,headY-15,headX-13,headY-6);ctx.fill();
-    ctx.strokeStyle=accent;ctx.lineWidth=6;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(headX-8,headY+12);
-    ctx.quadraticCurveTo(-34,headY+22+flutter,-48,headY+40+flutter);ctx.stroke();
-  }else{
-    ctx.strokeStyle=ghost?accent:'#8b93b8';ctx.lineWidth=5;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(headX-9,headY-10);ctx.quadraticCurveTo(headX-24,headY-22,headX-26,headY-36);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(headX+9,headY-10);ctx.quadraticCurveTo(headX+22,headY-24,headX+20,headY-38);ctx.stroke();
+    ctx.moveTo(-9,hipY-7);
+    ctx.quadraticCurveTo(ctrlX,hipY+22,tipX,tipY);
+    ctx.quadraticCurveTo(tipX+20,tipY+8,3,hipY+11);
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(tipX+3,tipY+1);
+    ctx.quadraticCurveTo(tipX+15,tipY+6,-2,hipY+10);
+    ctx.stroke();
   }
-  ctx.fillStyle=ghost?'#fff':accent;
-  ctx.fillRect(headX+4,headY-2,8,3);
+  coatTail(-52-wind+flutter,-22-flare,-40-wind*.7,pal.coatDark);
+  coatTail(-41-wind*.85-flutter*.6,-33-flare*.7,-30-wind*.6,pal.coat);
 
-  var pose=f.state==='win'?{angle:-Math.PI/2,handX:16,handY:-150,glow:.6,arc:0}:weaponPose(f);
+  /* ユニーク専用の背後装備（マント・大手裏剣・浮遊リング等） */
+  drawUniqueBack(f,pal,ghost,hipY,shY,shX,wind,flutter);
+
+  /* 背中／腰の鞘・小物 */
+  drawBackGear(f,pal,ghost,hipY,shY,shX,flutter);
+
+  /* --- 脚（後ろ脚は暗く）＋ブーツ --- */
+  taperedLimb(-3,hipY+2,kneeB.x,kneeB.y,footB.x,footB.y-8,7,5.4,3.8,pal.pantsDark,null);
+  drawBoot(footB.x,footB.y,pal,ghost);
+  taperedLimb(3,hipY+2,kneeF.x,kneeF.y,footF.x,footF.y-8,7.4,5.8,4,pal.pants,pal.pantsDark);
+  drawBoot(footF.x,footF.y,pal,ghost);
+  /* 前脚の膝当て */
+  poly([[kneeF.x-3,kneeF.y-4],[kneeF.x+5,kneeF.y-1],[kneeF.x+4,kneeF.y+4],[kneeF.x-3,kneeF.y+3]],
+    ghost||'#5a6a96',ghost||'rgba(200,162,74,.6)',1.1);
+  /* コート前裾（太もも脇に垂れる小さなパネル） */
+  poly([[7,hipY-2],[16,hipY+4],[13+wind*.25,hipY+30],[4,hipY+26]],pal.coatLight);
+  ctx.strokeStyle=accent;ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.moveTo(13+wind*.25,hipY+30);ctx.lineTo(4,hipY+26);ctx.stroke();
+
+  /* ユニーク専用の下半身（袴・鎧の腰垂れ・脛巻き等） */
+  drawUniqueLower(f,pal,ghost,hipY,footF,footB,kneeF,kneeB,wind);
+
+  var pose=f.state==='win'?{angle:-Math.PI/2,handX:16,handY:-152,glow:.6,arc:0}:weaponPose(f);
   var handX=pose.handX+lean*.6,handY=pose.handY+crouch+bob;
-  // back arm: two-handed weapons grip the haft with both hands
-  if(w.twoHand&&f.state!=='stagger'&&f.state!=='hit'){
-    var gripX=handX-Math.cos(pose.angle)*20,gripY=handY-Math.sin(pose.angle)*20;
-    limb(shX-4,shY+8,(shX+gripX)/2-4,(shY+gripY)/2+14,gripX,gripY,9,ghost?accent:cloth2);
-  }else if(w.unarmed||w.id==='claw'||w.throwing){
-    // 両手武器: 反対の手も構える（蹴り中は引く）
-    var guard=(f.state==='attack'&&f.spec&&f.spec.motion==='kick')
-      ?{x:-16,y:-84}:{x:16,y:-92+crouch+bob};
-    limb(shX-4,shY+8,(shX+guard.x)/2-4,(shY+guard.y)/2+12,guard.x,guard.y,9,ghost?accent:cloth2);
-    drawWeaponShape(f,guard.x,guard.y,-.3,ghost,skillColorBack(f,accent),0);
-  }else{
-    limb(shX-4,shY+8,-16,-92,-8,-70,9,ghost?accent:cloth2);
-  }
-  limb(shX+6,shY+8,(shX+handX)/2+4,(shY+handY)/2+12,handX,handY,9,ghost?accent:cloth2);
-
   var skillColor=f.state==='attack'&&f.spec&&f.spec.skill?f.spec.color:
     (f.state==='feint'?'#38e1ff':accent);
-  if(pose.arc&&!ghost){
-    ctx.save();
-    ctx.strokeStyle=skillColor;ctx.globalAlpha=.32;ctx.lineWidth=17;ctx.lineCap='round';
-    ctx.beginPath();ctx.arc(handX,handY,w.blade*.92,pose.angle-.85,pose.angle+.1);ctx.stroke();
-    ctx.restore();
+
+  /* 腕: 袖→前腕の籠手→手袋 */
+  function drawArm(sx,sy,hx,hy,front){
+    var ex=(sx+hx)/2+(front?-3:-7),ey=(sy+hy)/2+15;
+    if(hy<sy-24)ey=(sy+hy)/2+8; /* 腕を高く上げた時は肘を下げる */
+    taperedLimb(sx,sy,ex,ey,hx,hy,6.2,5,4.2,
+      front?pal.coatLight:pal.coat,front?pal.coat:null);
+    /* 籠手（前腕の防具） */
+    var gx=ex+(hx-ex)*.45,gy=ey+(hy-ey)*.45;
+    taperedLimb(gx,gy,(gx+hx)/2,(gy+hy)/2,hx,hy,5,4.6,4,
+      ghost||(front?'#5a6a96':'#46557c'),null);
+    ctx.strokeStyle=accent;ctx.lineWidth=2.4;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(hx-3,hy-4);ctx.lineTo(hx+3,hy+4);
+    ctx.stroke();
+    ctx.fillStyle=pal.skin;
+    ctx.beginPath();ctx.arc(hx,hy,4.8,0,Math.PI*2);ctx.fill();
   }
+
+  /* --- 後ろ腕（胴の後ろ） --- */
   if(w.dual){
-    // 二本目の剣（左手）: 攻撃中は右手と逆位相、構えでは交差させる
     var backAngle=f.state==='counter'?-2.0:
       (f.state==='attack'?pose.angle+Math.PI*.92:-2.35);
-    var backX=f.state==='counter'?26:-14,backY=f.state==='counter'?-100:-88;
-    limb(shX-4,shY+8,(shX+backX)/2-6,(shY+backY)/2+12,backX,backY,9,ghost?accent:cloth2);
+    var backX=f.state==='counter'?26:-14,backY=f.state==='counter'?-100:-88+crouch+bob;
+    drawArm(shX-5,shY+9,backX,backY,false);
     drawWeaponShape(f,backX,backY,backAngle,ghost,skillColor,pose.glow*.8);
+  }else if(w.twoHand&&f.state!=='stagger'&&f.state!=='hit'){
+    var gripDist=(w.id==='spear'||w.id==='longlance'||w.id==='infinite')?30:22;
+    var gripX=handX-Math.cos(pose.angle)*gripDist;
+    var gripY=handY-Math.sin(pose.angle)*gripDist;
+    drawArm(shX-5,shY+9,gripX,gripY,false);
+  }else if(w.unarmed||w.id==='claw'||w.throwing){
+    var guard=(phaseNow==='active'&&f.spec&&f.spec.motion==='kick')
+      ?{x:-17,y:-86+crouch}:{x:15,y:-93+crouch+bob};
+    if(f.state==='attack'&&f.spec&&f.spec.motion==='punch'&&phaseNow==='active')
+      guard={x:6,y:-96+crouch};
+    drawArm(shX-5,shY+9,guard.x,guard.y,false);
+    drawWeaponShape(f,guard.x,guard.y,-.3,ghost,skillColorBack(f,accent),0);
+  }else{
+    /* 片手武器: 反対の手は腰元で構える */
+    var freeHand=f.state==='step'?{x:-20,y:-88+crouch}:{x:-13,y:-80+crouch+bob};
+    drawArm(shX-5,shY+9,freeHand.x,freeHand.y,false);
+  }
+
+  /* --- 胴: 立ち襟→コート→インナー→ベルト --- */
+  poly([[shX-12,shY+8],[shX-15,shY-9],[shX-4,shY-7],[shX+2,shY+5]],pal.coatDark,ghost||'rgba(200,162,74,.45)',1.2);
+  ctx.fillStyle=pal.coat;
+  ctx.beginPath();
+  ctx.moveTo(shX-14,shY+2);
+  ctx.quadraticCurveTo(shX+8,shY-4,shX+15,shY+6);
+  ctx.quadraticCurveTo(shX+16,shY+26,11,hipY+2);
+  ctx.lineTo(-10,hipY+2);
+  ctx.quadraticCurveTo(shX-15,shY+26,shX-14,shY+2);
+  ctx.closePath();ctx.fill();
+  /* 前身頃の明部と背側の陰影 */
+  poly([[shX+6,shY],[shX+15,shY+6],[11,hipY+2],[3,hipY+2]],pal.coatLight);
+  poly([[shX-14,shY+2],[shX-6,shY],[ -4,hipY+2],[-10,hipY+2]],pal.coatDark);
+  /* インナーのV字開き */
+  poly([[shX+1,shY+3],[shX+13,shY+6],[shX+6,shY+30]],ghost||'#10182e');
+  ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(shX+1,shY+3);ctx.lineTo(shX+6,shY+30);ctx.stroke();
+  /* 斜めベルト＋バックル */
+  ctx.strokeStyle=ghost||'#6b4a2f';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(shX-10,shY+13);ctx.lineTo(9,hipY-9);ctx.stroke();
+  ctx.fillStyle=ghost||'#c8a24a';
+  ctx.fillRect(shX-2,shY+25,5.5,4.5);
+  /* 腰ベルト */
+  poly([[-11,hipY-5],[12,hipY-5],[12,hipY+3],[-11,hipY+3]],ghost||'#3a2a1e');
+  ctx.fillStyle=ghost||'#c8a24a';ctx.fillRect(2,hipY-4,8,6);
+  ctx.fillStyle=accent;ctx.fillRect(-11,hipY+3,23,2.2);
+  /* 背側のリムライト */
+  ctx.strokeStyle=accent;ctx.globalAlpha*=.75;ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(shX-14,shY+4);
+  ctx.quadraticCurveTo(shX-15,shY+26,-10,hipY);
+  ctx.stroke();
+  ctx.globalAlpha=ghost?.28:(f.flash>0?.55+.45*Math.sin(globalT*60):1);
+
+  /* --- 頭・髪（オリジナル: 青系＝横分け＋低め結び、赤紫系＝後ろ流し＋背中の毛束） --- */
+  var headX=shX+6,headY=shY-16;
+  ctx.fillStyle=pal.skinShade;
+  ctx.fillRect(headX-4,headY+8,8,11);
+  if(f.isPlayer){
+    /* 低めに結んだ毛束（後ろへなびく） */
+    ctx.fillStyle=pal.hairDark;
+    ctx.beginPath();
+    ctx.moveTo(headX-9,headY-4);
+    ctx.quadraticCurveTo(headX-26-wind*.5,headY+8+flutter*.5,headX-34-wind*.8,headY+34+flutter);
+    ctx.quadraticCurveTo(headX-20-wind*.4,headY+24,headX-8,headY+9);
+    ctx.closePath();ctx.fill();
+  }else{
+    /* 背中まで流れる毛束 */
+    ctx.fillStyle=pal.hairDark;
+    ctx.beginPath();
+    ctx.moveTo(headX-11,headY-8);
+    ctx.quadraticCurveTo(headX-22-wind*.4,headY+16,headX-17-wind*.7,headY+42+flutter);
+    ctx.quadraticCurveTo(headX-10,headY+34,headX-12,headY+44+flutter*.6);
+    ctx.quadraticCurveTo(headX-4,headY+30,headX-5,headY+8);
+    ctx.closePath();ctx.fill();
+  }
+  /* 顔（顎のある輪郭） */
+  poly([[headX-9,headY-9],[headX+9,headY-9],[headX+11,headY+2],
+        [headX+5,headY+13],[headX-5,headY+12],[headX-10,headY+3]],pal.skin);
+  ctx.fillStyle=pal.skinShade;
+  ctx.beginPath();ctx.arc(headX-3,headY+1,3.1,0,Math.PI*2);ctx.fill();
+  if(f.isPlayer){
+    /* 横分けの前髪＋横毛 */
+    ctx.fillStyle=pal.hair;
+    ctx.beginPath();
+    ctx.moveTo(headX-12,headY+5);
+    ctx.quadraticCurveTo(headX-13,headY-13,headX+1,headY-15);
+    ctx.quadraticCurveTo(headX+12,headY-14,headX+13,headY-6);
+    ctx.quadraticCurveTo(headX+6,headY-9,headX-1,headY-7);
+    ctx.quadraticCurveTo(headX-8,headY-5,headX-9,headY+3);
+    ctx.quadraticCurveTo(headX-10,headY+11,headX-12,headY+12);
+    ctx.closePath();ctx.fill();
+    poly([[headX+8,headY-8],[headX+12,headY-5],[headX+10,headY+8],[headX+7,headY+2]],pal.hair);
+    ctx.strokeStyle=pal.hairLight;ctx.lineWidth=2.2;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(headX-9,headY-9);
+    ctx.quadraticCurveTo(headX+1,headY-14,headX+10,headY-10);
+    ctx.stroke();
+    /* 結び目のバンド */
+    ctx.fillStyle=accent;
+    ctx.beginPath();ctx.arc(headX-10,headY-1,3.4,0,Math.PI*2);ctx.fill();
+  }else{
+    /* 後ろへ流した前髪（中央分け）＋横毛 */
+    ctx.fillStyle=pal.hair;
+    ctx.beginPath();
+    ctx.moveTo(headX-12,headY+8);
+    ctx.quadraticCurveTo(headX-14,headY-12,headX-2,headY-15);
+    ctx.quadraticCurveTo(headX+10,headY-16,headX+13,headY-7);
+    ctx.quadraticCurveTo(headX+7,headY-11,headX+1,headY-9);
+    ctx.quadraticCurveTo(headX-6,headY-11,headX-9,headY-4);
+    ctx.quadraticCurveTo(headX-10,headY+6,headX-12,headY+8);
+    ctx.closePath();ctx.fill();
+    poly([[headX+9,headY-9],[headX+13,headY-6],[headX+11,headY+10],[headX+8,headY+1]],pal.hair);
+    ctx.strokeStyle=pal.hairLight;ctx.lineWidth=2.2;ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(headX-8,headY-11);
+    ctx.quadraticCurveTo(headX+2,headY-15,headX+11,headY-10);
+    ctx.stroke();
+    /* 髪留め（菱形） */
+    poly([[headX-8,headY-13],[headX-4,headY-9],[headX-8,headY-5],[headX-12,headY-9]],accent);
+  }
+  /* 目・眉・口（状態で変化） */
+  ctx.strokeStyle=ghost||'#1a2038';ctx.lineWidth=2;ctx.lineCap='round';
+  if(f.state==='stagger'||f.state==='hit'){
+    ctx.beginPath();
+    ctx.moveTo(headX+3,headY-2);ctx.lineTo(headX+9,headY+3);
+    ctx.moveTo(headX+9,headY-2);ctx.lineTo(headX+3,headY+3);
+    ctx.stroke();
+  }else if(f.state==='win'){
+    ctx.beginPath();ctx.arc(headX+6,headY+2,3.4,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+  }else{
+    ctx.fillStyle=accent;
+    ctx.fillRect(headX+4.5,headY-.6,5.5,2.2);
+    ctx.strokeStyle=ghost||'#1a2038';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(headX+3,headY-5);ctx.lineTo(headX+10,headY-4);ctx.stroke();
+  }
+  ctx.strokeStyle=ghost||'rgba(90,50,40,.8)';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(headX+5,headY+8);ctx.lineTo(headX+9,headY+8);ctx.stroke();
+
+  /* --- 前腕＋肩当て --- */
+  drawArm(shX+8,shY+9,handX,handY,true);
+  ctx.fillStyle=pal.coatLight;
+  ctx.beginPath();ctx.ellipse(shX+8,shY+6,9,6.4,-.35,Math.PI*.95,Math.PI*2.05);ctx.fill();
+  ctx.strokeStyle=ghost||'#8b93b8';ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.ellipse(shX+8,shY+6,9,6.4,-.35,Math.PI*1.12,Math.PI*1.98);ctx.stroke();
+  ctx.strokeStyle=accent;ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.ellipse(shX+8,shY+6,6.4,4.4,-.35,Math.PI*1.15,Math.PI*1.95);ctx.stroke();
+
+  /* ユニーク専用の上半身（胸当て・交差ベルト・マスク・光る籠手等） */
+  drawUniqueUpper(f,pal,ghost,hipY,shY,shX,headX,headY,handX,handY);
+
+  if(pose.arc&&!ghost){
+    ctx.save();
+    ctx.strokeStyle=skillColor;ctx.globalAlpha=.3;ctx.lineWidth=17;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(handX,handY,w.blade*.92,pose.angle-.85,pose.angle+.1);ctx.stroke();
+    ctx.globalAlpha=.55;ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(handX,handY,w.blade*.98,pose.angle-.8,pose.angle+.08);ctx.stroke();
+    ctx.restore();
   }
   if(w.shield){
-    // 大盾（左腕）: パリィ・突進では前へ出す
-    var shieldX=(f.state==='parry'||(f.state==='attack'&&f.spec&&f.spec.kind==='sk2'))?42:30;
+    /* 大盾（左腕）: パリィ・突進では前へ出す。紋章は菱形のオリジナル意匠 */
+    var shieldX=(f.state==='parry'||(f.state==='attack'&&f.spec&&f.spec.kind==='sk2'))?43:31;
     var shieldY=-102+crouch+bob;
     ctx.save();
     ctx.translate(shieldX,shieldY);ctx.rotate(-.08);
-    ctx.fillStyle=ghost?accent:'#d8deee';
-    ctx.strokeStyle=ghost?accent:'#c8a24a';ctx.lineWidth=3.4;
+    ctx.fillStyle=ghost||'#d8deee';
+    ctx.strokeStyle=ghost||'#c8a24a';ctx.lineWidth=3.4;
     ctx.beginPath();
-    ctx.moveTo(-13,-30);ctx.lineTo(13,-30);ctx.lineTo(15,6);
-    ctx.quadraticCurveTo(13,26,0,36);
-    ctx.quadraticCurveTo(-13,26,-15,6);
+    ctx.moveTo(-14,-32);ctx.lineTo(14,-32);ctx.lineTo(16,6);
+    ctx.quadraticCurveTo(14,27,0,38);
+    ctx.quadraticCurveTo(-14,27,-16,6);
     ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle=ghost?accent:'#8b93b8';
-    ctx.beginPath();ctx.arc(0,-2,6,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle=ghost?accent:'rgba(120,130,170,.8)';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(0,-28);ctx.lineTo(0,30);ctx.stroke();
+    ctx.fillStyle=ghost||'rgba(120,130,170,.35)';
+    ctx.beginPath();
+    ctx.moveTo(0,-32);ctx.lineTo(14,-32);ctx.lineTo(16,6);
+    ctx.quadraticCurveTo(14,27,0,38);
+    ctx.closePath();ctx.fill();
+    poly([[0,-20],[9,-6],[0,14],[-9,-6]],accent);
+    poly([[0,-13],[5,-6],[0,6],[-5,-6]],ghost||'#d8deee');
+    ctx.fillStyle=ghost||'#c8a24a';
+    [[-11,-27],[11,-27],[-12,8],[12,8]].forEach(function(rp){
+      ctx.beginPath();ctx.arc(rp[0],rp[1],2.2,0,Math.PI*2);ctx.fill();
+    });
     ctx.restore();
   }
-  drawWeaponShape(f,handX,handY,pose.angle,ghost,skillColor,pose.glow);
+  if(w.id==='battou'&&(f.state==='idle'||f.state==='move')){
+    /* 納刀中は柄だけ見せる（刃は腰の鞘の中） */
+    ctx.save();ctx.translate(handX,handY);ctx.rotate(pose.angle);
+    ctx.strokeStyle=ghost||'#20264a';ctx.lineWidth=6;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-13,1);ctx.stroke();
+    ctx.strokeStyle=ghost||'rgba(200,162,74,.85)';ctx.lineWidth=1.5;
+    for(var bi=0;bi<3;bi++){
+      ctx.beginPath();ctx.moveTo(2-bi*5,-2.6);ctx.lineTo(-1-bi*5,2.8);ctx.stroke();
+    }
+    ctx.fillStyle=ghost||'#c8a24a';
+    ctx.beginPath();ctx.ellipse(7,0,2.8,6.4,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }else{
+    drawWeaponShape(f,handX,handY,pose.angle,ghost,skillColor,pose.glow);
+  }
   if(pose.glow>0&&!ghost&&(attackPhase(f)==='windup'||f.state==='feint')){
     var tipX=handX+Math.cos(pose.angle)*w.blade,tipY=handY+Math.sin(pose.angle)*w.blade;
     ctx.fillStyle=skillColor;
@@ -4341,7 +5116,10 @@ function drawFighter(f,ghost){
   }
   if(pose.parry&&f.t<=weaponOf(f).parryWin&&!ghost){
     ctx.save();ctx.strokeStyle='rgba(255,226,122,.85)';ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(38,-100,44,-1.15,1.15);ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.arc(38,-100,44,-1.15,1.15);ctx.stroke();
+    ctx.strokeStyle='rgba(255,226,122,.35)';ctx.lineWidth=7;
+    ctx.beginPath();ctx.arc(38,-100,44,-.9,.9);ctx.stroke();
+    ctx.restore();
   }
   if(f.state==='stagger'&&!ghost){
     ctx.fillStyle='#ffe27a';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
@@ -4641,6 +5419,17 @@ window.addEventListener('keydown',function(e){
     // ignores further presses, and key-repeat (long press) is ignored too,
     // so holding or mashing the key cannot restart over and over.
     if(phase==='fight'||phase==='ended'){e.preventDefault();startDuel();}
+  }
+  else if(action==='nextRandom'){
+    if(e.repeat)return; // 長押し連打で多重実行しない
+    /* 決着画面（ボタンが見えている状態）でのみ有効。待機中CPU戦の
+       決着画面ではボタン自体が隠れているのでキーも無効にする。
+       モーダル表示中・入力欄フォーカス中・Ctrl/Meta/Alt併用は
+       上の共通ガードで無効化済み。 */
+    if(phase==='ended'&&!net.waitingCpu&&
+       !document.getElementById('result-overlay').hidden){
+      e.preventDefault();nextRandomBattle();
+    }
   }
   else if(action==='start'){
     if(net.enabled&&netConnected()&&phase==='ready'){
